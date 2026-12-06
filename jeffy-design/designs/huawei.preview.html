@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huawei · 华为内部工程胶片风 视觉预览卡</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;             --fg: #1F2329;
+      --surface: #F6F7F9;        --surface-fg: #1F2329;
+      --muted-fg: #5C626B;
+      --accent: #CF0A2C;         --accent-fg: #FFFFFF;
+      --accent-hover: #A80723;
+      --border: color-mix(in srgb, var(--fg) 12%, transparent);
+      --ok: #1A7F37;             --warn: #B25000;          --danger: #9E001C;
+      --chart-1: #CF0A2C;        --chart-2: #1D4E89;
+      --chart-3: #1A7F37;        --chart-4: #B25000;       --chart-5: #5C626B;
+      --font-display: "HarmonyOS Sans SC", "HarmonyOS Sans", "PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      --font-body: "HarmonyOS Sans SC", "HarmonyOS Sans", "PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      --font-mono: "HarmonyOS Sans", "SF Mono", Consolas, Arial, monospace;
+      --unit: 4px;
+      --radius-sm: 4px;          --radius-md: 8px;         --radius-pill: 9999px;
+      --line-thin: 1px;          --line-strong: 3px;
+      --canvas-frame: color-mix(in srgb, var(--fg) 8%, var(--bg));
+      --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--bg));
+      --blue-soft: color-mix(in srgb, var(--chart-2) 10%, var(--bg));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--canvas-frame);
+      color: var(--fg);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; padding: 20px;
+    }
+
+    .t-hero    { font: 700 56px/1.06 var(--font-display); letter-spacing: -0.03em; }
+    .t-display { font: 700 40px/1.10 var(--font-display); letter-spacing: -0.02em; }
+    .t-h1      { font: 700 26px/1.22 var(--font-display); }
+    .t-h2      { font: 700 20px/1.30 var(--font-display); }
+    .t-h3      { font: 600 16px/1.35 var(--font-display); }
+    .t-body    { font: 400 14px/1.45 var(--font-body); }
+    .t-caption { font: 400 12px/1.38 var(--font-body); color: var(--muted-fg); }
+    .t-mono    { font: 600 11px/1.30 var(--font-mono); letter-spacing: 0.05em; color: var(--muted-fg); }
+    .num       { font-variant-numeric: tabular-nums; }
+
+    .card {
+      width: 1280px; height: 720px;
+      background: var(--bg);
+      border: var(--line-thin) solid var(--border);
+      border-top: 4px solid var(--accent);
+      padding: 28px 40px 24px;
+      display: grid;
+      grid-template-columns: 356px 1fr;
+      gap: 28px;
+      overflow: hidden;
+    }
+
+    /* 左侧：华为风格身份卡 */
+    .left {
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-right: var(--line-thin) solid var(--border);
+      padding-right: 24px;
+    }
+
+    .brand-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      background: var(--accent); color: var(--accent-fg);
+      padding: 2px 10px; border-radius: var(--radius-sm);
+    }
+
+    .knobs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin: 16px 0;
+    }
+
+    .knob {
+      background: var(--surface);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .ratio-bar {
+      height: 8px; border-radius: var(--radius-sm); overflow: hidden;
+      display: flex; border: var(--line-thin) solid var(--border);
+      margin: 8px 0 12px;
+    }
+
+    .swatches {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+
+    .sw {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .dot {
+      width: 18px; height: 18px; border-radius: var(--radius-sm);
+      border: var(--line-thin) solid var(--border); flex-shrink: 0;
+    }
+
+    .rule-box {
+      background: var(--surface);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* 右侧：真实胶片微缩实战样张 */
+    .right {
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    .slide-head {
+      padding-bottom: 12px;
+      border-bottom: var(--line-thin) solid var(--border);
+    }
+
+    /* 01/02/03 编号工程模块 */
+    .mod-grid {
+      display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 16px;
+      margin-top: 16px;
+    }
+
+    .mod {
+      background: var(--surface);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    .mod.focus {
+      background: var(--bg);
+      border: var(--line-thin) solid var(--accent);
+      border-top: var(--line-strong) solid var(--accent);
+    }
+
+    .mod-num {
+      color: var(--accent); font-weight: 700; margin-right: 6px;
+    }
+
+    /* 下半区：分层能力栈 + 精简决策矩阵 */
+    .lower {
+      display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px;
+      margin-top: 16px; flex: 1;
+    }
+
+    .arch-box, .table-box {
+      background: var(--surface);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
+    }
+
+    .layer {
+      background: var(--bg);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .layer.top-layer {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 14px 8px;
+      border-bottom: var(--line-thin) solid var(--border);
+      text-align: left;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .st-row {
+      display: flex; gap: 8px; align-items: center;
+    }
+
+    .st-pill {
+      padding: 2px 8px; border-radius: var(--radius-sm);
+      border: var(--line-thin) solid var(--border);
+      font-weight: 600;
+    }
+
+    .foot {
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: var(--line-thin) solid var(--border);
+      padding-top: 10px; margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" data-canvas data-size="1280x720">
+    <!-- 左栏：风格身份卡 -->
+    <section class="left">
+      <div>
+        <div class="brand-bar">
+          <span class="t-mono">02 / DESIGNS/HUAWEI.MD</span>
+          <span class="badge t-mono">工程决策胶片风</span>
+        </div>
+        <h1 class="t-display">Huawei</h1>
+        <p class="t-body" style="color:var(--muted-fg);margin-top:8px;">
+          70% 纯白画布 + 20% 冷灰工程模块 + ≤10% 华为红点睛。结论先行、编号成体系，拒绝花哨装饰。
+        </p>
+
+        <div class="knobs">
+          <div class="knob"><div class="t-mono">版式变化</div><div class="t-h3 num">5 / 10</div></div>
+          <div class="knob"><div class="t-mono">动效克制</div><div class="t-h3 num">2 / 10</div></div>
+          <div class="knob"><div class="t-mono">信息密度</div><div class="t-h3 num">6 / 10</div></div>
+        </div>
+
+        <div class="t-mono">7 : 2 : 1 色彩比例</div>
+        <div class="ratio-bar">
+          <div style="width:70%;background:var(--bg);"></div>
+          <div style="width:20%;background:var(--fg);"></div>
+          <div style="width:8%;background:var(--accent);"></div>
+          <div style="width:2%;background:var(--chart-2);"></div>
+        </div>
+
+        <div class="swatches">
+          <div class="sw"><div class="dot" style="background:var(--bg);"></div><div><div class="t-mono">#FFFFFF</div><div class="t-caption">纯白画布 --bg</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--surface);"></div><div><div class="t-mono">#F6F7F9</div><div class="t-caption">冷灰块 --surface</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--fg);"></div><div><div class="t-mono">#1F2329</div><div class="t-caption">深灰主墨 --fg</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--accent);"></div><div><div class="t-mono">#CF0A2C</div><div class="t-caption">华为红 --accent</div></div></div>
+        </div>
+      </div>
+
+      <div class="rule-box">
+        <div class="t-caption" style="color:var(--fg);font-weight:600;">第一性原理守则</div>
+        <div class="t-caption">必做：Action Title 结论先行、01/02/03 编号模块、红蓝语义分流（红聚焦，蓝托底架构）。</div>
+        <div class="t-caption">避坑：禁止大面积铺红底、禁止消费级大圆角（≥16px）、禁止无结构纯文字墙。</div>
+      </div>
+    </section>
+
+    <!-- 右栏：华为内部胶片实战微缩样张 -->
+    <section class="right">
+      <div>
+        <div class="slide-head">
+          <div class="t-mono">SIGNATURE LAYOUT · 顶部结论横幅 + 编号模块 + 分层架构 + 细线矩阵</div>
+          <h2 class="t-h1" style="margin-top:4px;">核心交易底座切换双活后，RPO 降至 0 且单笔成本降 32%</h2>
+        </div>
+
+        <!-- 01 / 02 / 03 编号工程模块 -->
+        <div class="mod-grid">
+          <div class="mod focus">
+            <div class="t-mono"><span class="mod-num">01</span>核心收益（量化验证）</div>
+            <div class="t-hero num" style="color:var(--accent);margin:8px 0 4px;">-32%</div>
+            <div class="t-caption">单笔交易综合算力成本（基期：旧架构 ¥0.41 → ¥0.28）</div>
+          </div>
+          <div class="mod">
+            <div class="t-mono"><span class="mod-num">02</span>高可用底线</div>
+            <div class="t-display num" style="margin:10px 0 6px;">99.995%</div>
+            <div class="t-caption">跨可用区自动切换 ≤18 秒，RPO = 0 零数据丢失</div>
+          </div>
+          <div class="mod">
+            <div class="t-mono"><span class="mod-num">03</span>交付节奏</div>
+            <div class="t-display num" style="margin:10px 0 6px;">12 周</div>
+            <div class="t-caption">分 3 批次灰度割接，Q3 末完成 100% 流量切换</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下半区：分层能力栈 + 细线决策矩阵 -->
+      <div class="lower">
+        <div class="arch-box">
+          <div class="t-h3">分层技术架构栈（蓝托底 · 红定焦）</div>
+          <div style="display:flex;flex-direction:column;gap:12px;flex:1;justify-content:center;">
+            <div class="layer top-layer">
+              <span class="t-body" style="font-weight:600;color:var(--accent);">业务应用层</span>
+              <span class="t-caption">核心结算 · 风控决策（焦点改造）</span>
+            </div>
+            <div class="layer">
+              <span class="t-body" style="font-weight:600;">分布式中间件层</span>
+              <span class="t-caption">多活网关 · 消息总线 · 治理中心</span>
+            </div>
+            <div class="layer">
+              <span class="t-body" style="font-weight:600;">云原生基础设施</span>
+              <span class="t-caption">双活集群 · 异地容灾 · 统一监控</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="t-h3">字阶与状态色语义锁定</span>
+            <div class="st-row">
+              <span class="st-pill t-caption" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--bg));">达标</span>
+              <span class="st-pill t-caption" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--bg));">预警</span>
+              <span class="st-pill t-caption" style="color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--bg));">风险</span>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="t-mono">层级</th>
+                <th class="t-mono">字号 / 行高</th>
+                <th class="t-mono">业务用途</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="t-body" style="font-weight:700;">主标题 H1</td><td class="t-mono">26px / 1.22</td><td class="t-caption">Action Title 结论句</td></tr>
+              <tr><td class="t-body" style="font-weight:600;">模块正文</td><td class="t-mono">14px / 1.45</td><td class="t-caption">事实要点与逻辑拆解</td></tr>
+              <tr><td class="t-caption">图注与口径</td><td class="t-mono">12px / 1.38</td><td class="t-caption">数据基期、单位与来源</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span class="t-caption">字体栈：HarmonyOS Sans SC / PingFang SC / Microsoft YaHei · 4px 工程模数 · 0 投影 0 渐变</span>
+        <span class="t-mono">DESIGNS/HUAWEI.MD</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

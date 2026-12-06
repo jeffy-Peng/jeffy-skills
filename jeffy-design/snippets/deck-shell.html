@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__DECK_TITLE__</title>
+  <style>
+    /* 1. 在此处粘贴选定 designs/<style>.md 的 :root 与 .t-* 排版类 */
+    __DESIGN_TOKENS__
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+
+    /* 播放视口容器（仅外层 stage-wrapper 响应窗口缩放；.slide 内部严禁任何 transform: scale） */
+    .deck-viewport {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+    }
+
+    .stage-wrapper {
+      width: 1280px; height: 720px;
+      transform-origin: center center;
+      position: relative; overflow: hidden;
+      background: var(--bg);
+      border: var(--line-thin, 1px) solid var(--border);
+    }
+
+    .slide {
+      display: none;
+      width: 1280px; height: 720px;
+      background: var(--bg); color: var(--fg);
+      position: relative; overflow: hidden;
+      padding: 48px 64px 56px;
+      flex-direction: column; justify-content: space-between;
+    }
+    .slide.active { display: flex; }
+
+    /* 内嵌逐字稿 DOM 契约：默认彻底隐藏，严禁占用画布空间 */
+    .slide aside.speaker-notes { display: none !important; }
+
+    /* 允许的轻交互 1：Step Reveal（渐进揭晓） */
+    [data-step] { transition: opacity var(--dur-base, 260ms) var(--ease-out, ease-out), transform var(--dur-base, 260ms) var(--ease-out, ease-out); }
+    [data-step]:not(.is-revealed) { opacity: 0; transform: translateY(8px); pointer-events: none; }
+
+    /* 允许的轻交互 2：Hover Tooltip（静态态已直接可见核心结论，Tooltip 仅作补充探查） */
+    .has-tip { position: relative; }
+    .has-tip .tooltip {
+      position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+      background: var(--fg); color: var(--bg); padding: 6px 10px;
+      border-radius: var(--radius-sm, 6px); font: 400 12px/1.4 var(--font-body);
+      white-space: nowrap; opacity: 0; pointer-events: none; z-index: 40;
+      transition: opacity var(--dur-fast, 160ms) var(--ease-out, ease-out);
+    }
+    .has-tip:hover .tooltip, .has-tip:focus-visible .tooltip { opacity: 1; }
+
+    /* 底部导航栏、单页讲稿抽屉、全篇讲稿通读弹窗（均标 data-print-hide） */
+    .deck-bar {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface); border: var(--line-thin, 1px) solid var(--border);
+      padding: 6px 14px; border-radius: var(--radius-pill, 9999px);
+      z-index: 90;
+    }
+    .deck-bar button {
+      appearance: none; border: none; background: transparent; color: var(--fg);
+      font: 600 12px/1 var(--font-body); padding: 6px 10px;
+      border-radius: var(--radius-pill, 9999px); cursor: pointer;
+    }
+    .deck-bar button:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+    .deck-bar .counter { font: 500 12px/1 var(--font-mono); color: var(--muted-fg); min-width: 52px; text-align: center; }
+
+    .notes-drawer {
+      position: fixed; right: 20px; bottom: 68px; width: 400px; max-height: 46vh;
+      overflow-y: auto; background: var(--surface); color: var(--surface-fg);
+      border: var(--line-thin, 1px) solid var(--border); border-radius: var(--radius-md, 16px);
+      padding: 16px 20px; display: none; z-index: 95;
+    }
+    .notes-drawer.open { display: block; }
+    .notes-drawer h4 { font: 600 11px/1.3 var(--font-mono); color: var(--muted-fg); margin-bottom: 8px; }
+    .notes-drawer .notes-body { font: 400 14px/1.6 var(--font-body); display: flex; flex-direction: column; gap: 8px; }
+
+    .script-modal {
+      position: fixed; inset: 0; z-index: 100; display: none;
+      background: color-mix(in srgb, var(--fg) 38%, transparent);
+      align-items: center; justify-content: center; padding: 32px;
+    }
+    .script-modal.open { display: flex; }
+    .script-sheet {
+      width: min(820px, 100%); max-height: 84vh; overflow-y: auto;
+      background: var(--surface); color: var(--surface-fg);
+      border: var(--line-thin, 1px) solid var(--border); border-radius: var(--radius-md, 16px);
+      padding: 24px 32px; display: flex; flex-direction: column; gap: 20px;
+    }
+    .script-head { display: flex; justify-content: space-between; align-items: center; border-bottom: var(--line-thin, 1px) solid var(--border); padding-bottom: 12px; }
+    .script-item { border-bottom: var(--line-thin, 1px) solid var(--border); padding-bottom: 16px; }
+    .script-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .script-item h5 { font: 600 14px/1.4 var(--font-display); margin-bottom: 6px; }
+    .script-item p { font: 400 14px/1.6 var(--font-body); color: var(--muted-fg); margin-top: 4px; }
+
+    /* 统一导出终态契约（body.export-mode 与 @media print 共用：100% 信息零丢失展开） */
+    body.export-mode [data-print-hide],
+    body.export-mode aside.speaker-notes,
+    body.export-mode .tooltip { display: none !important; }
+    body.export-mode,
+    body.export-mode .deck-viewport {
+      height: auto !important; width: auto !important;
+      overflow: visible !important; display: block !important; background: var(--bg) !important;
+    }
+    body.export-mode .stage-wrapper {
+      width: 1280px !important; height: auto !important;
+      transform: none !important; border: none !important; overflow: visible !important;
+    }
+    body.export-mode .slide {
+      display: flex !important;
+      page-break-after: always; break-after: page;
+    }
+    body.export-mode .slide:last-child { page-break-after: auto; break-after: auto; }
+    body.export-mode [data-step] {
+      opacity: 1 !important; transform: none !important; pointer-events: auto !important;
+    }
+    body.export-mode * { animation: none !important; transition: none !important; }
+
+    @media print {
+      [data-print-hide], aside.speaker-notes, .tooltip { display: none !important; }
+      html, body, .deck-viewport { height: auto !important; width: auto !important; overflow: visible !important; display: block !important; background: var(--bg) !important; }
+      .stage-wrapper { width: 1280px !important; height: auto !important; transform: none !important; border: none !important; overflow: visible !important; }
+      .slide { display: flex !important; page-break-after: always; break-after: page; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+      [data-step] { opacity: 1 !important; transform: none !important; }
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck-viewport">
+    <div class="stage-wrapper" id="stage">
+      <!-- 每页独立 <section class="slide" data-canvas data-size="1280x720">，逐字稿放内部 <aside class="speaker-notes"> -->
+      __SLIDES__
+    </div>
+  </main>
+
+  <aside class="notes-drawer" id="notesDrawer" data-print-hide>
+    <h4>SPEAKER NOTES · 当前页逐字稿</h4>
+    <div class="notes-body" id="notesBody"></div>
+  </aside>
+
+  <div class="script-modal" id="scriptModal" data-print-hide role="dialog" aria-label="全篇讲稿通读">
+    <div class="script-sheet">
+      <div class="script-head">
+        <span class="t-h2">全篇逐字稿通读</span>
+        <button type="button" id="closeScript" style="border:none;background:transparent;cursor:pointer;font-size:14px;color:var(--muted-fg);">关闭 (Esc)</button>
+      </div>
+      <div id="scriptList"></div>
+    </div>
+  </div>
+
+  <nav class="deck-bar" data-print-hide aria-label="演示导航">
+    <button id="prevBtn" type="button">← 上一页</button>
+    <span class="counter" id="counter">1 / 1</span>
+    <button id="nextBtn" type="button">下一页 →</button>
+    <button id="stepBtn" type="button">分步 (↓)</button>
+    <button id="notesBtn" type="button">讲稿 (N)</button>
+    <button id="scriptBtn" type="button">通读 (R)</button>
+    <button id="exportBtn" type="button">终态 (E)</button>
+  </nav>
+
+  <!-- 极简小档案：供 B 路局部改稿、C 路跨媒介复用、D 路沉淀与全篇语义锁直接读取 -->
+  <script type="application/json" id="jeffy-manifest">
+  {
+    "mode": "ppt",
+    "consumptionMode": "hybrid",
+    "design": "__DESIGN_NAME__",
+    "canvas": "1280x720",
+    "coreQuestion": "",
+    "ask": "",
+    "audience": "",
+    "terminology": { "mustUse": [], "avoid": [] },
+    "constraints": "",
+    "semanticLock": {
+      "baseline": "muted-fg",
+      "highlight": "accent",
+      "risk": "danger",
+      "positive": "ok",
+      "paginationFormat": "P{n} / {total}",
+      "precision": "1 decimal"
+    },
+    "facts": [],
+    "decisions": [],
+    "pages": [],
+    "new_pattern_candidates": []
+  }
+  </script>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const slides = [...document.querySelectorAll('.slide[data-canvas]')];
+      const counter = document.getElementById('counter');
+      const drawer = document.getElementById('notesDrawer');
+      const notesBody = document.getElementById('notesBody');
+      const scriptModal = document.getElementById('scriptModal');
+      const scriptList = document.getElementById('scriptList');
+      let idx = 0;
+
+      function fit() {
+        if (document.body.classList.contains('export-mode')) { stage.style.transform = 'none'; return; }
+        const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        stage.style.transform = `scale(${s})`;
+      }
+
+      function revealNextStep() {
+        const hidden = [...(slides[idx]?.querySelectorAll('[data-step]:not(.is-revealed)') || [])];
+        if (hidden.length) { hidden[0].classList.add('is-revealed'); return true; }
+        return false;
+      }
+
+      function show(n) {
+        idx = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach((el, i) => el.classList.toggle('active', i === idx));
+        counter.textContent = `${idx + 1} / ${slides.length}`;
+        const noteEl = slides[idx]?.querySelector('aside.speaker-notes');
+        notesBody.innerHTML = noteEl?.textContent?.trim() ? noteEl.innerHTML : '<p>（本页暂无逐字稿）</p>';
+      }
+
+      function renderFullScript() {
+        scriptList.textContent = '';
+        slides.forEach((s, i) => {
+          const item = document.createElement('div');
+          item.className = 'script-item';
+          const h5 = document.createElement('h5');
+          const title = s.querySelector('h1, h2')?.textContent?.trim() || `第 ${i + 1} 页`;
+          h5.textContent = `P${i + 1} · ${title}`;
+          item.appendChild(h5);
+          const noteEl = s.querySelector('aside.speaker-notes');
+          const body = document.createElement('div');
+          body.innerHTML = noteEl?.textContent?.trim() ? noteEl.innerHTML : '<p>（暂无逐字稿）</p>';
+          item.appendChild(body);
+          scriptList.appendChild(item);
+        });
+      }
+
+      document.getElementById('prevBtn').onclick = () => show(idx - 1);
+      document.getElementById('nextBtn').onclick = () => { if (!revealNextStep()) show(idx + 1); };
+      document.getElementById('stepBtn').onclick = () => revealNextStep();
+      document.getElementById('notesBtn').onclick = () => drawer.classList.toggle('open');
+      document.getElementById('scriptBtn').onclick = () => { renderFullScript(); scriptModal.classList.add('open'); };
+      document.getElementById('closeScript').onclick = () => scriptModal.classList.remove('open');
+      document.getElementById('exportBtn').onclick = () => { document.body.classList.toggle('export-mode'); fit(); };
+
+      window.addEventListener('keydown', e => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+        const k = e.key.toLowerCase();
+
+        if (scriptModal.classList.contains('open')) {
+          if (e.key === 'Escape' || k === 'r') { e.preventDefault(); scriptModal.classList.remove('open'); }
+          return;
+        }
+        if (e.key === 'Escape') { drawer.classList.remove('open'); return; }
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); if (!revealNextStep()) show(idx + 1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); revealNextStep(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); show(idx - 1); }
+        else if (k === 'n') { e.preventDefault(); drawer.classList.toggle('open'); }
+        else if (k === 'r') { e.preventDefault(); renderFullScript(); scriptModal.classList.add('open'); }
+        else if (k === 'e') { e.preventDefault(); document.body.classList.toggle('export-mode'); fit(); }
+      });
+      window.addEventListener('resize', fit);
+      fit();
+      show(0);
+    })();
+  </script>
+</body>
+</html>
