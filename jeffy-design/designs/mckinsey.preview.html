@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>McKinsey · 顶级咨询深蓝纸面风 视觉预览卡</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;             --fg: #051C2C;
+      --surface: #F7F7F7;        --surface-fg: #051C2C;
+      --muted-fg: #59656F;
+      --accent: #2251FF;         --accent-fg: #FFFFFF;
+      --border: color-mix(in srgb, var(--fg) 14%, transparent);
+      --ok: #137333;             --warn: #A84A00;          --danger: #C41C2E;
+      --chart-1: #051C2C;        --chart-2: #2251FF;
+      --chart-3: #0077B6;        --chart-4: #59656F;       --chart-5: #A3B1BD;
+      --font-display: Georgia, "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", serif;
+      --font-body: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", Arial, sans-serif;
+      --font-mono: "SF Mono", Consolas, Menlo, monospace;
+      --radius-sm: 0px;          --radius-md: 0px;         --radius-pill: 0px;
+      --line-thin: 1px;          --line-strong: 2px;
+      --frame-bg: color-mix(in srgb, var(--fg) 8%, var(--bg));
+      --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--bg));
+      --bar-muted: color-mix(in srgb, var(--fg) 24%, var(--bg));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--frame-bg); color: var(--fg); font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    }
+
+    .t-hero    { font: 600 60px/1.08 var(--font-display); }
+    .t-display { font: 600 44px/1.12 var(--font-display); }
+    .t-h1      { font: 600 28px/1.24 var(--font-display); }
+    .t-h2      { font: 600 20px/1.30 var(--font-body); }
+    .t-h3      { font: 600 16px/1.35 var(--font-body); }
+    .t-body    { font: 400 14px/1.48 var(--font-body); }
+    .t-caption { font: 400 12px/1.40 var(--font-body); color: var(--muted-fg); }
+    .t-mono    { font: 600 11px/1.30 var(--font-mono); letter-spacing: 0.06em; color: var(--muted-fg); }
+    .num       { font-variant-numeric: tabular-nums; }
+
+    .card {
+      width: 1280px; height: 720px;
+      background: var(--bg);
+      border-top: 4px solid var(--fg);
+      padding: 32px 44px 26px;
+      display: grid; grid-template-columns: 348px 1fr; gap: 32px;
+      overflow: hidden;
+    }
+
+    .left {
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-right: var(--line-thin) solid var(--border);
+      padding-right: 28px;
+    }
+
+    .badge {
+      background: var(--fg); color: var(--bg);
+      padding: 3px 10px;
+    }
+
+    .knobs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+    .knob  { background: var(--surface); border-top: var(--line-strong) solid var(--fg); padding: 8px 10px; }
+
+    .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .sw { display: flex; align-items: center; gap: 8px; background: var(--surface); border: var(--line-thin) solid var(--border); padding: 8px 10px; }
+    .dot { width: 18px; height: 18px; border: var(--line-thin) solid var(--border); flex-shrink: 0; }
+
+    .principles {
+      border-top: var(--line-strong) solid var(--fg);
+      padding-top: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .right { display: flex; flex-direction: column; justify-content: space-between; }
+
+    .hd { border-bottom: var(--line-strong) solid var(--fg); padding-bottom: 12px; }
+
+    .mid { display: grid; grid-template-columns: 1.12fr 1fr; gap: 24px; margin-top: 20px; flex: 1; }
+
+    .chart-box {
+      border-top: var(--line-thin) solid var(--border);
+      padding-top: 14px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    .bar-row { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+    .b-item  { display: flex; flex-direction: column; gap: 5px; }
+    .b-track { height: 18px; background: var(--surface); width: 100%; position: relative; }
+    .b-fill  { height: 100%; background: var(--bar-muted); }
+    .b-fill.acc { background: var(--accent); }
+    .b-fill.navy { background: var(--fg); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 11px 8px; border-bottom: var(--line-thin) solid var(--border); text-align: left; }
+    thead th { border-top: var(--line-strong) solid var(--fg); border-bottom: var(--line-strong) solid var(--fg); }
+    tbody tr:last-child td { border-bottom: none; }
+    .col-hl { background: var(--accent-soft); }
+
+    .foot {
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: var(--line-thin) solid var(--border); padding-top: 10px; margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" data-canvas data-size="1280x720">
+    <section class="left">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span class="t-mono">03 / DESIGNS/MCKINSEY.MD</span>
+          <span class="badge t-mono">0PX 直角权威</span>
+        </div>
+        <h1 class="t-display">McKinsey</h1>
+        <p class="t-body" style="color:var(--muted-fg);margin-top:8px;">
+          纯白纸面配 0px 锐利直角，深海蓝定骨架、电光蓝做唯一行动点睛，以金字塔结论与精密数据服人。
+        </p>
+
+        <div class="knobs">
+          <div class="knob"><div class="t-mono">版式变化</div><div class="t-h3 num">4 / 10</div></div>
+          <div class="knob"><div class="t-mono">动效克制</div><div class="t-h3 num">2 / 10</div></div>
+          <div class="knob"><div class="t-mono">信息密度</div><div class="t-h3 num">6 / 10</div></div>
+        </div>
+
+        <div class="t-mono">核心种子色（双蓝分权）</div>
+        <div class="swatches">
+          <div class="sw"><div class="dot" style="background:var(--bg);"></div><div><div class="t-mono">#FFFFFF</div><div class="t-caption">纯白纸面 --bg</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--fg);"></div><div><div class="t-mono">#051C2C</div><div class="t-caption">深海蓝 --fg</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--accent);"></div><div><div class="t-mono">#2251FF</div><div class="t-caption">电光蓝 --accent</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--surface);"></div><div><div class="t-mono">#F7F7F7</div><div class="t-caption">冷灰块 --surface</div></div></div>
+        </div>
+      </div>
+
+      <div class="principles">
+        <div class="t-mono" style="color:var(--fg);">反直觉微规律（神似密码）</div>
+        <div class="t-caption">• 绝对 0px 零圆角，拒绝圆角软化权威感。</div>
+        <div class="t-caption">• 大标题用 600 衬线而非粗黑，靠纸白建立气场。</div>
+        <div class="t-caption">• 用 2px 水平线替代封闭盒子，严禁左侧粗彩条。</div>
+      </div>
+    </section>
+
+    <section class="right">
+      <div class="hd">
+        <div class="t-mono">EXECUTIVE BRIEFING · 金字塔结论 + 左图右表精密对比</div>
+        <h2 class="t-h1" style="margin-top:6px;">将 65% 新增预算向东南亚核心国倾斜，三年 IRR 预计提升 11 个百分点</h2>
+      </div>
+
+      <div class="mid">
+        <!-- 左：极简直角排序条形图 -->
+        <div class="chart-box">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <h3 class="t-h3">各区域三年预期投入产出比（IRR，%）</h3>
+              <span class="t-mono">基期：FY26 测算</span>
+            </div>
+            <div class="bar-row">
+              <div class="b-item">
+                <div style="display:flex;justify-content:space-between;"><span class="t-body" style="font-weight:600;color:var(--accent);">东南亚核心三国（推荐倾斜）</span><span class="t-body num" style="font-weight:700;color:var(--accent);">29.4%</span></div>
+                <div class="b-track"><div class="b-fill acc" style="width:92%;"></div></div>
+              </div>
+              <div class="b-item">
+                <div style="display:flex;justify-content:space-between;"><span class="t-body" style="font-weight:600;">中东海湾重点市场</span><span class="t-body num" style="font-weight:600;">24.1%</span></div>
+                <div class="b-track"><div class="b-fill navy" style="width:75%;"></div></div>
+              </div>
+              <div class="b-item">
+                <div style="display:flex;justify-content:space-between;"><span class="t-body">拉美新兴区域</span><span class="t-body num">18.2%</span></div>
+                <div class="b-track"><div class="b-fill" style="width:57%;"></div></div>
+              </div>
+              <div class="b-item">
+                <div style="display:flex;justify-content:space-between;"><span class="t-body">欧洲成熟存量市场</span><span class="t-body num">11.6%</span></div>
+                <div class="b-track"><div class="b-fill" style="width:36%;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="t-caption" style="padding-top:12px;border-top:var(--line-thin) solid var(--border);">
+            口径：含首年渠道补贴与本地化研发摊销，按 10% 折现率测算。
+          </div>
+        </div>
+
+        <!-- 右：锐利直角决策矩阵 -->
+        <div class="chart-box">
+          <div>
+            <h3 class="t-h3">资源配置方案横向取舍</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th class="t-mono">评估维度</th>
+                  <th class="t-mono">均衡铺摊</th>
+                  <th class="t-mono col-hl" style="color:var(--accent);">聚焦倾斜（推荐）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="t-body" style="font-weight:600;">三年复合 IRR</td>
+                  <td class="t-body num">18.4%</td>
+                  <td class="t-body num col-hl" style="font-weight:700;color:var(--accent);">29.4%</td>
+                </tr>
+                <tr>
+                  <td class="t-body" style="font-weight:600;">盈亏平衡周期</td>
+                  <td class="t-body num">34 个月</td>
+                  <td class="t-body num col-hl" style="font-weight:600;color:var(--ok);">20 个月</td>
+                </tr>
+                <tr>
+                  <td class="t-body" style="font-weight:600;">执行前提条件</td>
+                  <td class="t-caption" style="color:var(--fg);">无门槛，但易稀释放量</td>
+                  <td class="t-caption col-hl" style="color:var(--fg);">Top 50 渠道首季签约</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:var(--line-thin) solid var(--border);">
+            <span class="t-caption">字阶：11 / 12 / 14 / 16 / 20 / 28 / 44 / 60</span>
+            <span class="t-mono" style="color:var(--accent);">ACTION BLUE · #2251FF</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span class="t-caption">衬线权威标题 + 无衬线精密数据 · 0px 零圆角 · 0 投影 0 渐变 · 严格左对齐</span>
+        <span class="t-mono">DESIGNS/MCKINSEY.MD</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

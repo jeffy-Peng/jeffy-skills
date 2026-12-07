@@ -11,10 +11,13 @@ jeffy-design/
 │   ├── ppt.md                  # 1280×720 演示文稿（3 消费模式、内嵌逐字稿、分页 PDF）
 │   ├── poster.md               # 海报/战报/信息长图（3 秒钩子、静态零交互、高倍 PNG）
 │   └── product.md              # 产品原型/工作台（流式视口、多态状态机、逐态验收）
-├── designs/                    # 风格层：种子色 + color-mix 派生 + 字阶 + Voice
+├── designs/                    # 风格层：种子色 + color-mix 派生 + 字阶 + 反直觉微规律 + Voice
 │   ├── _template.md            # 新增风格标准模板
 │   ├── apple.md                # Apple 经典极简画廊风（附 apple.preview.png）
-│   └── huawei.md               # Huawei 华为内部工程胶片风（附 huawei.preview.png）
+│   ├── huawei.md               # Huawei 华为内部工程胶片风（附 huawei.preview.png）
+│   ├── mckinsey.md             # McKinsey 顶级咨询深蓝纸面风（附 mckinsey.preview.png）
+│   ├── anthropic.md            # Anthropic 暖纸克制编辑风（附 anthropic.preview.png）
+│   └── linear.md               # Linear 暗色精密科技风（附 linear.preview.png）
 ├── patterns/                   # 模式层：不可违背的语义红线 + 精简模式卡片
 │   ├── charts.md               # 14 张经典数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等）
 │   ├── diagrams.md             # 分层架构、Before/After 变更对比、因果反馈环
@@ -39,8 +42,16 @@ node scripts/export.mjs <target.html> <out.png> --scale=2
 node scripts/export.mjs <target.html> <out.pdf>
 ```
 
-## 风格预览
+## 风格预览（5 套单模式生成语法）
 
-| Apple · 经典极简画廊风 (`designs/apple.md`) | Huawei · 华为内部工程胶片风 (`designs/huawei.md`) |
+| Apple · 经典极简画廊风 (`apple.md`) | Huawei · 华为内部工程胶片风 (`huawei.md`) |
 |---|---|
 | ![Apple Preview](designs/apple.preview.png) | ![Huawei Preview](designs/huawei.preview.png) |
+
+| McKinsey · 顶级咨询深蓝纸面风 (`mckinsey.md`) | Anthropic · 暖纸克制编辑风 (`anthropic.md`) |
+|---|---|
+| ![McKinsey Preview](designs/mckinsey.preview.png) | ![Anthropic Preview](designs/anthropic.preview.png) |
+
+| Linear · 暗色精密科技风 (`linear.md`) | |
+|---|---|
+| ![Linear Preview](designs/linear.preview.png) | |

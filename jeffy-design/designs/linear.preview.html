@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linear · 暗色精密科技风 视觉预览卡</title>
+  <style>
+    :root {
+      --bg: #0B0C0E;             --fg: #F7F8F8;
+      --surface: #141518;        --surface-fg: #F7F8F8;
+      --muted-fg: #9BA1AA;
+      --accent: #828FFF;         --accent-fg: #0B0C0E;
+      --accent-solid: #5E6AD2;   --accent-solid-fg: #FFFFFF;
+      --border: color-mix(in srgb, var(--fg) 11%, transparent);
+      --ok: #3DD68C;             --warn: #F5A623;          --danger: #FF6B72;
+      --chart-1: #828FFF;        --chart-2: #38BDF8;
+      --chart-3: #3DD68C;        --chart-4: #F5A623;       --chart-5: #9BA1AA;
+      --font-display: "SF Pro SC", "SF Pro Display", "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+      --font-body: "SF Pro SC", "SF Pro Text", "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      --radius-sm: 6px;          --radius-md: 10px;        --radius-pill: 9999px;
+      --line-thin: 1px;          --line-strong: 2px;
+      --surface-elev: color-mix(in srgb, var(--fg) 4%, var(--surface));
+      --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
+      --ok-soft: color-mix(in srgb, var(--ok) 14%, var(--surface));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--fg); font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    }
+
+    .t-hero    { font: 600 60px/1.06 var(--font-display); letter-spacing: -0.03em; }
+    .t-display { font: 600 44px/1.10 var(--font-display); letter-spacing: -0.025em; }
+    .t-h1      { font: 600 28px/1.20 var(--font-display); letter-spacing: -0.015em; }
+    .t-h2      { font: 600 20px/1.30 var(--font-display); }
+    .t-h3      { font: 600 16px/1.35 var(--font-display); }
+    .t-body    { font: 400 14px/1.46 var(--font-body); }
+    .t-caption { font: 400 12px/1.38 var(--font-body); color: var(--muted-fg); }
+    .t-mono    { font: 500 11px/1.30 var(--font-mono); letter-spacing: 0.05em; color: var(--muted-fg); }
+    .num       { font-variant-numeric: tabular-nums; }
+
+    .card {
+      width: 1280px; height: 720px;
+      background: var(--bg);
+      border: var(--line-thin) solid var(--border);
+      padding: 32px 44px 26px;
+      display: grid; grid-template-columns: 350px 1fr; gap: 32px;
+      overflow: hidden;
+    }
+
+    .left {
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-right: var(--line-thin) solid var(--border);
+      padding-right: 26px;
+    }
+
+    .kbd {
+      background: var(--surface-elev); color: var(--accent);
+      border: var(--line-thin) solid var(--border);
+      padding: 2px 8px; border-radius: var(--radius-sm);
+    }
+
+    .knobs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+    .knob  { background: var(--surface); border: var(--line-thin) solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; }
+
+    .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .sw { display: flex; align-items: center; gap: 8px; background: var(--surface); border: var(--line-thin) solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; }
+    .dot { width: 18px; height: 18px; border-radius: var(--radius-sm); border: var(--line-thin) solid var(--border); flex-shrink: 0; }
+
+    .principles {
+      background: var(--surface); border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-md); padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .right { display: flex; flex-direction: column; justify-content: space-between; }
+
+    .panel-grid {
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px;
+      margin-top: 18px; flex: 1;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    .panel.active-ring {
+      border-color: var(--accent);
+    }
+
+    .issue-row {
+      background: var(--surface-elev);
+      border: var(--line-thin) solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .tag-ok {
+      background: var(--ok-soft); color: var(--ok);
+      padding: 2px 8px; border-radius: var(--radius-pill);
+    }
+    .tag-acc {
+      background: var(--accent-soft); color: var(--accent);
+      padding: 2px 8px; border-radius: var(--radius-pill);
+    }
+
+    .btn-primary {
+      background: var(--accent-solid); color: var(--accent-solid-fg);
+      padding: 8px 16px; border-radius: var(--radius-sm);
+      display: inline-block; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .foot {
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: var(--line-thin) solid var(--border); padding-top: 10px; margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" data-canvas data-size="1280x720">
+    <section class="left">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span class="t-mono">05 / DESIGNS/LINEAR.MD</span>
+          <span class="kbd t-mono">DARK CRAFT · ⌘K</span>
+        </div>
+        <h1 class="t-display">Linear</h1>
+        <p class="t-body" style="color:var(--muted-fg);margin-top:8px;">
+          极深石墨黑底配 1px 发丝暗线，用微阶深灰建立精密硬件感，薰衣草紫蓝克制点睛 ≤8%。
+        </p>
+
+        <div class="knobs">
+          <div class="knob"><div class="t-mono">版式变化</div><div class="t-h3 num">5 / 10</div></div>
+          <div class="knob"><div class="t-mono">动效克制</div><div class="t-h3 num">3 / 10</div></div>
+          <div class="knob"><div class="t-mono">信息密度</div><div class="t-h3 num">5 / 10</div></div>
+        </div>
+
+        <div class="t-mono">暗色微阶表面 + 紫蓝锚点</div>
+        <div class="swatches">
+          <div class="sw"><div class="dot" style="background:var(--bg);"></div><div><div class="t-mono">#0B0C0E</div><div class="t-caption">石墨底 --bg</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--surface);"></div><div><div class="t-mono">#141518</div><div class="t-caption">深炭面 --surface</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--fg);"></div><div><div class="t-mono">#F7F8F8</div><div class="t-caption">冷白墨 --fg</div></div></div>
+          <div class="sw"><div class="dot" style="background:var(--accent);"></div><div><div class="t-mono">#828FFF</div><div class="t-caption">薰衣草 --accent</div></div></div>
+        </div>
+      </div>
+
+      <div class="principles">
+        <div class="t-mono" style="color:var(--fg);">反直觉微规律（神似密码）</div>
+        <div class="t-caption">• 用 3 档微阶深灰 + 发丝线做层级，零霓虹发光。</div>
+        <div class="t-caption">• 暗底标题用 600 半粗配负字距，防止过粗糊边。</div>
+        <div class="t-caption">• 暗底文字用 #828FFF，实心白字按钮用 #5E6AD2。</div>
+      </div>
+    </section>
+
+    <section class="right">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:var(--line-thin) solid var(--border);padding-bottom:14px;">
+        <div>
+          <div class="t-mono" style="color:var(--accent);margin-bottom:4px;">CYCLE 14 · SYNC ENGINE TELEMETRY</div>
+          <h2 class="t-h1">同步引擎重构：冷启动降至 120ms，万级筛选零掉帧</h2>
+        </div>
+        <span class="btn-primary t-caption">发布 v3.4</span>
+      </div>
+
+      <div class="panel-grid">
+        <!-- 左：精密暗色曲线 + 指标 -->
+        <div class="panel active-ring">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <span class="t-mono">P99 QUERY LATENCY</span>
+              <span class="tag-ok t-mono">-64% IMPROVED</span>
+            </div>
+            <div class="t-hero num" style="color:var(--accent);margin:10px 0 14px;">38 ms</div>
+            <div class="t-caption">基期：重构前均值 106 ms（10,000 条工作区记录实测）</div>
+          </div>
+
+          <svg viewBox="0 0 400 130" style="width:100%;height:130px;margin:12px 0;" role="img" aria-label="P99 延迟下降趋势">
+            <line x1="0" y1="26" x2="400" y2="26" stroke="var(--border)" stroke-width="1" />
+            <line x1="0" y1="74" x2="400" y2="74" stroke="var(--border)" stroke-width="1" />
+            <line x1="0" y1="120" x2="400" y2="120" stroke="var(--border)" stroke-width="1" />
+            <polyline points="12,30 88,36 164,44 240,68 316,96 388,104" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="388" cy="104" r="4.5" fill="var(--accent)" />
+            <text x="12" y="18" font-size="11" fill="var(--muted-fg)">106ms</text>
+            <text x="388" y="92" text-anchor="end" font-size="11" font-weight="600" fill="var(--accent)">38ms</text>
+          </svg>
+
+          <div class="t-mono">INCREMENTAL INDEX · ZERO BLOCKING FRAME</div>
+        </div>
+
+        <!-- 右：精密工程任务列表 -->
+        <div class="panel">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="t-h3">核心交付检查项</span>
+              <span class="t-mono">3 / 3 VERIFIED</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="issue-row">
+                <div><div class="t-mono">ENG-412</div><div class="t-body" style="font-weight:600;">本地增量索引迁移</div></div>
+                <span class="tag-ok t-mono">DONE</span>
+              </div>
+              <div class="issue-row">
+                <div><div class="t-mono">ENG-419</div><div class="t-body" style="font-weight:600;">暗色对比度 ≥4.5:1 门禁</div></div>
+                <span class="tag-ok t-mono">DONE</span>
+              </div>
+              <div class="issue-row">
+                <div><div class="t-mono">ENG-425</div><div class="t-body" style="font-weight:600;">键盘快捷键冲突隔离</div></div>
+                <span class="tag-acc t-mono">SHIPPED</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;padding-top:12px;border-top:var(--line-thin) solid var(--border);">
+            <span class="t-caption">暗底主墨对比度 18.2:1</span>
+            <span class="t-mono" style="color:var(--ok);">● ALL CHECKS PASS</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span class="t-caption">石墨黑底 + 发丝暗线 + 600 半粗冷白字 · 0 霓虹发光 0 左侧粗彩条</span>
+        <span class="t-mono">DESIGNS/LINEAR.MD</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

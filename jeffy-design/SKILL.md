@@ -1,6 +1,6 @@
 ---
 name: jeffy-design
-description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清海报/信息图与可交互产品原型三大媒介，内置数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等 14 类）、架构图、泳道流程图与决策矩阵规范，提供 Apple / Huawei 等生成语法风格、确定性视觉体检（inspect.mjs）与 PNG/PDF 矢量导出（export.mjs）。当用户要求制作 HTML 演示文稿、经营/战略汇报页、高清海报/长图、可交互产品原型或高颜值数据可视化时使用。不负责原生可编辑 .pptx 模板填充（交 ppt-master）或手绘 Excalidraw 草图。
+description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清海报/信息图与可交互产品原型三大媒介，内置数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等 14 类）、架构图、泳道流程图与决策矩阵规范，提供 Apple / Huawei / McKinsey / Anthropic / Linear 五套生成语法风格、确定性视觉体检（inspect.mjs）与 PNG/PDF 矢量导出（export.mjs）。当用户要求制作 HTML 演示文稿、经营/战略汇报页、高清海报/长图、可交互产品原型或高颜值数据可视化时使用。不负责原生可编辑 .pptx 模板填充（交 ppt-master）或手绘 Excalidraw 草图。
 ---
 
 # Jeffy Design · 轻量级生成式视觉设计系统
@@ -15,10 +15,10 @@ description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清�
    - 演示文稿 / 汇报 PPT：`modes/ppt.md`（1280×720 铁契约、3 种消费模式、Spec 锁口径、内嵌讲稿与分页导出）
    - 海报 / 战报 / 信息长图：`modes/poster.md`（渠道画幅、3 秒钩子与三层权重、100% 静态零交互、高倍 PNG 导出）
    - 产品原型 / 交互界面：`modes/product.md`（流式视口、拒绝工具首屏大 Hero、多态状态机与逐态真点击验收）
-2. **选风格（必读 1 份）**
-   - 默认极简画廊风：`designs/apple.md`（视觉样张见 `designs/apple.preview.png`）
-   - 华为内部工程胶片风：`designs/huawei.md`（视觉样张见 `designs/huawei.preview.png`）
-   - 新建自定义风格：对照 `designs/_template.md` 编写单模式种子色与字阶，不混写深浅双模式
+2. **选风格（必读 1 份，均配 `*.preview.png` 视觉样张）**
+   - 极简画廊风（默认）：`designs/apple.md` ｜ 华为工程胶片风：`designs/huawei.md`
+   - 顶级咨询深蓝直角风：`designs/mckinsey.md` ｜ 暖纸编辑风：`designs/anthropic.md` ｜ 暗色精密科技风：`designs/linear.md`
+   - 新建自定义风格：对照 `designs/_template.md` 编写单模式种子色、字阶与反直觉微规律，不混写深浅双模式
 3. **按页面内容按需加载 `patterns/`（只读命中的文件与卡片）**
    - **数据图表（14 张经典卡片）**：`patterns/charts.md`（柱/条/折线/柱折双轴/瀑布/桑基/堆叠/分组/环饼/漏斗/气泡四象限/哑铃坡度/热力队列/雷达）
    - **架构与概念图**：`patterns/diagrams.md`（分层架构、Before/After 演进、因果闭环）
