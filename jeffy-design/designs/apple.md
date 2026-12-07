@@ -3,7 +3,7 @@
 > **一句话定位**：雾面铝灰与纯白交替的大留白画廊，以深炭主墨、超大英雄数字与 Bento 便当盒建立秩序，全页只留一个克制交互蓝。  
 > **适用场合**：科技/硬件汇报与发布会 PPT、高质感产品 UI、极简品牌海报  
 > **禁用场合**：强促销打折海报、廉价霓虹赛博风、超高密度多表金融终端  
-> **字体来源**：`system`（纯本地系统字体栈，离线可用、零加载闪烁）  
+> **字体来源**：`hybrid`（Mac 原生优先命中 `SF Pro / PingFang SC`，跨平台零安装自动加载 `Inter + Noto Sans SC + JetBrains Mono` Webfont，离线无感回落系统字体）  
 > **风格旋钮（1–10）**：版式变化度 `4` ｜ 动效克制度 `3` ｜ 信息密度 `3`
 
 ---
@@ -44,6 +44,10 @@
 }
 ```
 
+- **跨平台零安装 Webfont 引入（推荐放 `<head>`，联网生效、离线自动回落）**：
+```html
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;600;700&display=swap" />
+```
 - **派生律（永不穷举灰阶或色阶）**：多档中性灰阶由 `color-mix(in srgb, var(--fg) <比例>, var(--bg))` 派生（如 `55% / 36% / 22% / 10%`）；热力图/面积淡底由 `color-mix(in srgb, var(--accent) <比例>, var(--surface))` 派生（如 `10% / 24% / 45% / 72% / 100%`）。
 
 ---

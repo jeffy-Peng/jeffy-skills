@@ -3,7 +3,7 @@
 > **一句话定位**：以极深石墨黑（`#0B0C0E`）为幕、深炭面板（`#141518`）配 `1px` 发丝暗线立骨、冷白主墨与克制薰衣草紫蓝（`#828FFF`）点睛的软件工艺暗色体系。  
 > **适用场合**：开发者工具与 SaaS 产品原型、技术架构/工程效能汇报 PPT、硬核科技发布会与暗色数据看板  
 > **禁用场合**：打印留档型传统政企公文、明亮生活消费海报、高饱和赛博霓虹风  
-> **字体来源**：`system`（现代无衬线 + 等宽数字与代码眉标，离线可用、零加载闪烁）  
+> **字体来源**：`hybrid`（原版名排首位，跨平台零安装自动加载 `Inter + JetBrains Mono + Noto Sans SC` Webfont，离线无感回落系统字体）  
 > **风格旋钮（1–10）**：版式变化度 `5` ｜ 动效克制度 `3` ｜ 信息密度 `5`
 
 ---
@@ -44,6 +44,10 @@
 }
 ```
 
+- **跨平台零安装 Webfont 引入（推荐放 `<head>`，联网生效、离线自动回落）**：
+```html
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" />
+```
 - **派生律（永不穷举灰阶或色阶）**：多档暗灰表面与灰阶由 `color-mix(in srgb, var(--fg) <比例>, var(--bg))` 派生（如 `4% / 8% / 16% / 35%`）；淡紫蓝高亮底或热力色阶由 `color-mix(in srgb, var(--accent) <比例>, var(--surface))` 派生（如 `10% / 22% / 45% / 80% / 100%`）。
 - **暗底按钮对比律**：暗底上的高亮文字、折线与焦点数值用 `--accent`（`#828FFF`）；实心主按钮若配白字，底色用 `--accent-solid`（`#5E6AD2`）配 `--accent-solid-fg`（`#FFFFFF`），确保正反对比度全线 ≥4.5:1。
 

@@ -3,7 +3,7 @@
 > **一句话定位**：以纯白纸面与 `0px` 锐利直角构筑绝对权威感，深海蓝定骨架、电光蓝做唯一行动点睛，用金字塔结论与精密图表说服决策层。  
 > **适用场合**：战略咨询报告、董事会/投委会汇报 PPT、行业白皮书与经营分析长图  
 > **禁用场合**：强促销打折海报、娱乐社交产品、大圆角可爱/潮玩风格  
-> **字体来源**：`system`（衬线权威标题 + 无衬线精密正文与数据表，离线可用、零加载闪烁）  
+> **字体来源**：`hybrid`（原版名排首位，跨平台零安装自动加载 `Source Serif 4 + Inter + Noto Serif/Sans SC` Webfont，离线无感回落系统字体）  
 > **风格旋钮（1–10）**：版式变化度 `4` ｜ 动效克制度 `2` ｜ 信息密度 `6`
 
 ---
@@ -30,8 +30,8 @@
   --chart-1: #051C2C;        --chart-2: #2251FF;
   --chart-3: #0077B6;        --chart-4: #59656F;       --chart-5: #A3B1BD;
 
-  /* 跨平台字体栈（原版优先：Bower/McKinsey Sans + 思源宋/思源黑高质量回落） */
-  --font-display: "Bower", "McKinsey Sans", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  /* 跨平台字体栈（原版优先：Bower/McKinsey Sans + Source Serif 4/Inter/思源宋黑 Webfont） */
+  --font-display: "Bower", "McKinsey Sans", "Source Serif 4", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
   --font-body: "McKinsey Sans", "Inter", "Segoe UI Variable Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", Arial, sans-serif;
   --font-mono: "SF Mono", Consolas, Menlo, monospace;
 
@@ -44,6 +44,10 @@
 }
 ```
 
+- **跨平台零安装 Webfont 引入（推荐放 `<head>`，联网生效、离线自动回落）**：
+```html
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@500;600&family=Source+Serif+4:wght@500;600&display=swap" />
+```
 - **派生律（永不穷举灰阶或色阶）**：多档中性灰阶由 `color-mix(in srgb, var(--fg) <比例>, var(--bg))` 派生（如 `65% / 35% / 16% / 6%`）；推荐列淡蓝底或热力色阶由 `color-mix(in srgb, var(--accent) <比例>, var(--bg))` 派生（如 `8% / 20% / 45% / 85% / 100%`）。
 
 ---

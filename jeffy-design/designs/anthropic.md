@@ -3,7 +3,7 @@
 > **一句话定位**：以暖象牙纸面（`#FAF9F5`）、燕麦浅卡（`#F5F4ED`）与暖炭黑墨（`#141413`）营造研究实验室的静谧书卷感，用“典雅衬线大标题 + 干净无衬线正文”和克制陶土色点睛。  
 > **适用场合**：AI 研究与产品方法论汇报、思想领导力白皮书、深度长文信息图、安静克制的创作/知识型产品界面  
 > **禁用场合**：强促销电商海报、高密度金融交易终端、赛博暗黑科技风  
-> **字体来源**：`system`（暖衬线标题 + 清晰无衬线正文，离线可用、零加载闪烁）  
+> **字体来源**：`hybrid`（原版名排首位，跨平台零安装自动加载 `Source Serif 4 + Inter + JetBrains Mono + Noto Serif/Sans SC` Webfont，离线无感回落）  
 > **风格旋钮（1–10）**：版式变化度 `4` ｜ 动效克制度 `2` ｜ 信息密度 `4`
 
 ---
@@ -30,10 +30,10 @@
   --chart-1: #A84A28;        --chart-2: #141413;
   --chart-3: #266A3E;        --chart-4: #3D5A73;       --chart-5: #87867F;
 
-  /* 跨平台字体栈（原版优先：Anthropic Serif/Sans + Georgia/思源宋/思源黑高质量回落） */
-  --font-display: "Anthropic Serif", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  /* 跨平台字体栈（原版优先：Anthropic Serif/Sans + Source Serif 4/Inter/思源宋黑 Webfont） */
+  --font-display: "Anthropic Serif", "Source Serif 4", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
   --font-body: "Anthropic Sans", "Inter", "Segoe UI Variable Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "SF Mono", Consolas, Menlo, monospace;
+  --font-mono: "SF Mono", "JetBrains Mono", Consolas, Menlo, monospace;
 
   /* 4px 基准模数与温润克制圆角 */
   --unit: 4px;
@@ -44,6 +44,10 @@
 }
 ```
 
+- **跨平台零安装 Webfont 引入（推荐放 `<head>`，联网生效、离线自动回落）**：
+```html
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;600&family=Noto+Serif+SC:wght@500;600&family=Source+Serif+4:wght@500;600&display=swap" />
+```
 - **派生律（永不穷举灰阶或色阶）**：多档暖灰由 `color-mix(in srgb, var(--fg) <比例>, var(--bg))` 派生（如 `62% / 36% / 18% / 8%`）；淡陶土高亮底或热力色阶由 `color-mix(in srgb, var(--accent) <比例>, var(--bg))` 派生（如 `8% / 20% / 44% / 85% / 100%`）。
 
 ---
