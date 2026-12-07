@@ -1,6 +1,19 @@
 ---
 name: jeffy-design
+slug: jeffy-design
+displayName: Jeffy Design
+version: 1.0.0
+summary: 轻量级 AI 视觉设计系统：用 5 套顶级品牌风格与 14 类专业图表，一键生成可验收、可导出的汇报 PPT、高清海报与交互原型。
 description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清海报/信息图与可交互产品原型三大媒介，内置数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等 14 类）、架构图、泳道流程图与决策矩阵规范，提供 Apple / Huawei / McKinsey / Anthropic / Linear 五套生成语法风格、确定性视觉体检（inspect.mjs）与 PNG/PDF 矢量导出（export.mjs）。当用户要求制作 HTML 演示文稿、经营/战略汇报页、高清海报/长图、可交互产品原型或高颜值数据可视化时使用。不负责原生可编辑 .pptx 模板填充（交 ppt-master）或手绘 Excalidraw 草图。
+tags:
+  - design-system
+  - ppt
+  - poster
+  - prototype
+  - data-visualization
+license: MIT
+homepage: https://github.com/jeffy-Peng/jeffy-skills
+iconUrl: https://raw.githubusercontent.com/jeffy-Peng/jeffy-skills/main/jeffy-design/assets/icon.png
 ---
 
 # Jeffy Design · 轻量级生成式视觉设计系统
@@ -50,3 +63,4 @@ node scripts/export.mjs <target.html> <out.pdf>
 ```
 
 - **双保险验收**：`inspect.mjs` 负责拦截裸色号、非法字阶、缩放作弊、对比度（含 SVG 底层图形合成色）、文字碰撞、安全区溢出、裂图/拉伸与导出态残留；随后**必须打开生成的 `.png` 逐页肉眼复核**构图重心、焦点与信息层级，发现瑕疵即改即重跑。
+- **首次环境准备**：需 Node.js 18+ 与 Python Playwright（`pip install -r requirements.txt && playwright install chromium`）。

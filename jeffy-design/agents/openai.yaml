@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jeffy Design"
+  short_description: "轻量级 AI 视觉设计系统，覆盖 PPT 汇报、高清海报与交互原型，内置 5 套品牌风格、14 类图表与自动视觉体检导出"
+  default_prompt: "使用 $jeffy-design 为[主题]制作[PPT 汇报 / 高清海报 / 产品原型]，采用[Apple / Huawei / McKinsey / Anthropic / Linear]风格，并完成视觉体检与高清导出。"

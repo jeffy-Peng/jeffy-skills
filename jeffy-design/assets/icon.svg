@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Swiss Studio Clean Light Canvas -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#FFFFFF"/>
+  <rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#111214" stroke-opacity="0.09" stroke-width="4"/>
+
+  <!-- Minimal geometric J + D monogram -->
+  <!-- Outer precision frame (D silhouette) -->
+  <path d="M 140 124 H 268 C 340.902 124 396 179.098 396 256 C 396 332.902 340.902 388 268 388 H 140"
+        fill="none" stroke="#111214" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Inner J-stroke + cobalt focal dot -->
+  <path d="M 244 196 V 280 C 244 306.51 222.51 328 196 328 H 148"
+        fill="none" stroke="#111214" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="148" cy="212" r="22" fill="#2251FF"/>
+</svg>
