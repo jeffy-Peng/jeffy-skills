@@ -2,8 +2,6 @@
 
 轻量级生成式视觉设计系统（Agent Skill），采用 **`modes/`（媒介） × `designs/`（单模式生成语法风格） × `patterns/`（轻量语义红线与模式卡片）** 三层正交架构，覆盖 **PPT 汇报、高清海报/信息图、可交互产品原型** 三大媒介，并内置确定性视觉体检与导出门禁。
 
-![jeffy-design v3 架构全景图](docs/jeffy_design_v3_architecture.png)
-
 ## 目录结构
 
 ```text
