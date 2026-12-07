@@ -13,13 +13,13 @@ jeffy-design/
 │   ├── ppt.md                  # 1280×720 演示文稿（3 消费模式、内嵌逐字稿、分页 PDF）
 │   ├── poster.md               # 海报/战报/信息长图（3 秒钩子、静态零交互、高倍 PNG）
 │   └── product.md              # 产品原型/工作台（流式视口、多态状态机、逐态验收）
-├── designs/                    # 风格层：种子色 + color-mix 派生 + 字阶 + 反直觉微规律 + Voice
+├── designs/                    # 风格层（每套独立目录：DESIGN.md 供模型读取，preview.html/png 供人验收）
 │   ├── _template.md            # 新增风格标准模板
-│   ├── apple.md                # Apple 经典极简画廊风
-│   ├── huawei.md               # Huawei 华为内部工程胶片风
-│   ├── mckinsey.md             # McKinsey 顶级咨询深蓝纸面风
-│   ├── anthropic.md            # Anthropic 暖纸克制编辑风
-│   └── linear.md               # Linear 暗色精密科技风
+│   ├── apple/                  # Apple 经典极简画廊风（DESIGN.md + preview.html/png）
+│   ├── huawei/                 # Huawei 华为内部工程胶片风（DESIGN.md + preview.html/png）
+│   ├── mckinsey/               # McKinsey 顶级咨询深蓝纸面风（DESIGN.md + preview.html/png）
+│   ├── anthropic/              # Anthropic 暖纸克制编辑风（DESIGN.md + preview.html/png）
+│   └── linear/                 # Linear 暗色精密科技风（DESIGN.md + preview.html/png）
 ├── patterns/                   # 模式层：不可违背的语义红线 + 精简模式卡片
 │   ├── charts.md               # 14 张经典数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等）
 │   ├── diagrams.md             # 分层架构、Before/After 变更对比、因果反馈环

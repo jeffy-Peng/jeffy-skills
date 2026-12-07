@@ -15,10 +15,10 @@ description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清�
    - 演示文稿 / 汇报 PPT：`modes/ppt.md`（1280×720 铁契约、3 种消费模式、Spec 锁口径、内嵌讲稿与分页导出）
    - 海报 / 战报 / 信息长图：`modes/poster.md`（渠道画幅、3 秒钩子与三层权重、100% 静态零交互、高倍 PNG 导出）
    - 产品原型 / 交互界面：`modes/product.md`（流式视口、拒绝工具首屏大 Hero、多态状态机与逐态真点击验收）
-2. **选风格（必读 1 份，均配 `*.preview.png` 视觉样张）**
-   - 极简画廊风（默认）：`designs/apple.md` ｜ 华为工程胶片风：`designs/huawei.md`
-   - 顶级咨询深蓝直角风：`designs/mckinsey.md` ｜ 暖纸编辑风：`designs/anthropic.md` ｜ 暗色精密科技风：`designs/linear.md`
-   - 新建自定义风格：对照 `designs/_template.md` 编写单模式种子色、字阶与反直觉微规律，不混写深浅双模式
+2. **选风格（必读 1 份；只读 `DESIGN.md`，不读同目录 `preview.html`）**
+   - 极简画廊风（默认）：`designs/apple/DESIGN.md` ｜ 华为工程胶片风：`designs/huawei/DESIGN.md`
+   - 顶级咨询深蓝直角风：`designs/mckinsey/DESIGN.md` ｜ 暖纸编辑风：`designs/anthropic/DESIGN.md` ｜ 暗色精密科技风：`designs/linear/DESIGN.md`
+   - 新建自定义风格：按 `designs/_template.md` 新建 `designs/<style>/DESIGN.md`（单模式种子色、字阶与反直觉微规律），不混写深浅双模式
 3. **按页面内容按需加载 `patterns/`（只读命中的文件与卡片）**
    - **数据图表（14 张经典卡片）**：`patterns/charts.md`（柱/条/折线/柱折双轴/瀑布/桑基/堆叠/分组/环饼/漏斗/气泡四象限/哑铃坡度/热力队列/雷达）
    - **架构与概念图**：`patterns/diagrams.md`（分层架构、Before/After 演进、因果闭环）
@@ -29,7 +29,7 @@ description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清�
 
 ## 2. 跨媒介不可违背的全局底线
 
-1. **单源样式变量**：颜色、圆角、线宽与字体一律引用所选 `designs/<style>.md` 的 CSS 变量（`var(--...)` 或 `color-mix()`）；严禁在 `:root` 外硬编码裸色号（仅 SVG `<mask>` 内控制显隐的黑白值豁免）。
+1. **单源样式变量**：颜色、圆角、线宽与字体一律引用所选 `designs/<style>/DESIGN.md` 的 CSS 变量（`var(--...)` 或 `color-mix()`）；严禁在 `:root` 外硬编码裸色号（仅 SVG `<mask>` 内控制显隐的黑白值豁免）。
 2. **静态可读与零作弊**：严禁 `transform: scale(<1)` 缩字塞页；禁止文字碰撞、溢出安全区、或对比度低于 `4.5:1`；**所有设计严禁卡片/提示框/标题使用左侧粗彩条（`border-left` 强调条）**；装不下时拆页或减字，绝不缩字号突破风格白名单。
 3. **口径与真实性锁定**：严禁编造数据；多页交付物必须在 `#jeffy-manifest` 锁定核心数字、口径与状态色含义；状态色 `--ok / --danger` 一律按**业务利弊**映射，非算术正负。
 4. **结构契约统一**：PPT 讲稿只写在每页内部 `<aside class="speaker-notes">`（严禁废弃的 `data-notes` 属性）；演示壳体统一基于 `snippets/deck-shell.html`；SVG 跨线遮挡调用 `snippets/svg-helpers.js`（先 `fitViewBox` 后 `maskLineLabels`）。
