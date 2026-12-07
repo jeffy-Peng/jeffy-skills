@@ -30,9 +30,9 @@
   --chart-1: #828FFF;        --chart-2: #38BDF8;
   --chart-3: #3DD68C;        --chart-4: #F5A623;       --chart-5: #9BA1AA;
 
-  /* 跨平台字体栈（精密几何无衬线 + 等宽技术标签） */
-  --font-display: "SF Pro SC", "SF Pro Display", "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
-  --font-body: "SF Pro SC", "SF Pro Text", "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  /* 跨平台字体栈（原版优先：Linear Display/Inter + SF Pro SC/Noto Sans SC 高质量回落） */
+  --font-display: "Linear Display", "Inter", "SF Pro Display", "SF Pro SC", "PingFang SC", "Segoe UI Variable Display", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter", "SF Pro Text", "SF Pro SC", "PingFang SC", "Segoe UI Variable Text", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
 
   /* 4px 基准模数与克制精密圆角 */

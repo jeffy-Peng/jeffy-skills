@@ -30,9 +30,9 @@
   --chart-1: #CF0A2C;        --chart-2: #1D4E89;
   --chart-3: #1A7F37;        --chart-4: #B25000;       --chart-5: #5C626B;
 
-  /* 跨平台字体栈（优先鸿蒙黑体，英数清晰无衬线） */
-  --font-display: "HarmonyOS Sans SC", "HarmonyOS Sans", "PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
-  --font-body: "HarmonyOS Sans SC", "HarmonyOS Sans", "PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+  /* 跨平台字体栈（原版优先：HarmonyOS Sans + HarmonyOS Sans SC，未安装时回落 Noto Sans SC） */
+  --font-display: "HarmonyOS Sans", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+  --font-body: "HarmonyOS Sans", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
   --font-mono: "HarmonyOS Sans", "SF Mono", Consolas, Arial, monospace;
 
   /* 4px 基准模数与硬朗工程形体（拒绝消费级大圆角） */

@@ -30,9 +30,9 @@
   --chart-1: #A84A28;        --chart-2: #141413;
   --chart-3: #266A3E;        --chart-4: #3D5A73;       --chart-5: #87867F;
 
-  /* 跨平台字体栈（大标题温润衬线 + 正文与界面干净无衬线） */
-  --font-display: Georgia, "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", serif;
-  --font-body: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  /* 跨平台字体栈（原版优先：Anthropic Serif/Sans + Georgia/思源宋/思源黑高质量回落） */
+  --font-display: "Anthropic Serif", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  --font-body: "Anthropic Sans", "Inter", "Segoe UI Variable Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: "SF Mono", Consolas, Menlo, monospace;
 
   /* 4px 基准模数与温润克制圆角 */

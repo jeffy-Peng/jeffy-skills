@@ -30,10 +30,10 @@
   --chart-1: #0066CC;        --chart-2: #1E7E34;
   --chart-3: #B25000;        --chart-4: #5856D6;       --chart-5: #6E6E73;
 
-  /* 跨平台字体栈（对齐 Apple 中国官网：≥20px Display，≤19px Text） */
-  --font-display: "SF Pro SC", "SF Pro Display", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: "SF Pro SC", "SF Pro Text", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* 跨平台字体栈（原版优先：SF Pro Display/Text + SF Pro SC/PingFang SC，非苹果平台优雅回落 Inter/Noto Sans SC） */
+  --font-display: "SF Pro Display", "SF Pro SC", "PingFang SC", "Inter", "Segoe UI Variable Display", "Noto Sans SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --font-body: "SF Pro Text", "SF Pro SC", "PingFang SC", "Inter", "Segoe UI Variable Text", "Noto Sans SC", "Microsoft YaHei", -apple-system, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* 4px 基准模数与常用形体 */
   --unit: 4px;
