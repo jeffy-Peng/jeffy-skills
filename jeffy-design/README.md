@@ -2,6 +2,8 @@
 
 轻量级生成式视觉设计系统（Agent Skill），采用 **`modes/`（媒介） × `designs/`（单模式生成语法风格） × `patterns/`（轻量语义红线与模式卡片）** 三层正交架构，覆盖 **PPT 汇报、高清海报/信息图、可交互产品原型** 三大媒介，并内置确定性视觉体检与导出门禁。
 
+![jeffy-design v3 完整运行流程图](workflow.png)
+
 ## 目录结构
 
 ```text
@@ -13,11 +15,11 @@ jeffy-design/
 │   └── product.md              # 产品原型/工作台（流式视口、多态状态机、逐态验收）
 ├── designs/                    # 风格层：种子色 + color-mix 派生 + 字阶 + 反直觉微规律 + Voice
 │   ├── _template.md            # 新增风格标准模板
-│   ├── apple.md                # Apple 经典极简画廊风（附 apple.preview.png）
-│   ├── huawei.md               # Huawei 华为内部工程胶片风（附 huawei.preview.png）
-│   ├── mckinsey.md             # McKinsey 顶级咨询深蓝纸面风（附 mckinsey.preview.png）
-│   ├── anthropic.md            # Anthropic 暖纸克制编辑风（附 anthropic.preview.png）
-│   └── linear.md               # Linear 暗色精密科技风（附 linear.preview.png）
+│   ├── apple.md                # Apple 经典极简画廊风
+│   ├── huawei.md               # Huawei 华为内部工程胶片风
+│   ├── mckinsey.md             # McKinsey 顶级咨询深蓝纸面风
+│   ├── anthropic.md            # Anthropic 暖纸克制编辑风
+│   └── linear.md               # Linear 暗色精密科技风
 ├── patterns/                   # 模式层：不可违背的语义红线 + 精简模式卡片
 │   ├── charts.md               # 14 张经典数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等）
 │   ├── diagrams.md             # 分层架构、Before/After 变更对比、因果反馈环
@@ -41,17 +43,3 @@ node scripts/inspect.mjs <target.html> --sizes=11,12,14,17,20,28,44,72 --shot=<p
 node scripts/export.mjs <target.html> <out.png> --scale=2
 node scripts/export.mjs <target.html> <out.pdf>
 ```
-
-## 风格预览（5 套单模式生成语法）
-
-| Apple · 经典极简画廊风 (`apple.md`) | Huawei · 华为内部工程胶片风 (`huawei.md`) |
-|---|---|
-| ![Apple Preview](designs/apple.preview.png) | ![Huawei Preview](designs/huawei.preview.png) |
-
-| McKinsey · 顶级咨询深蓝纸面风 (`mckinsey.md`) | Anthropic · 暖纸克制编辑风 (`anthropic.md`) |
-|---|---|
-| ![McKinsey Preview](designs/mckinsey.preview.png) | ![Anthropic Preview](designs/anthropic.preview.png) |
-
-| Linear · 暗色精密科技风 (`linear.md`) | |
-|---|---|
-| ![Linear Preview](designs/linear.preview.png) | |
