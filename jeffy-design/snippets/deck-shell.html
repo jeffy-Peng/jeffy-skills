@@ -31,10 +31,12 @@
       width: 1280px; height: 720px;
       background: var(--bg); color: var(--fg);
       position: relative; overflow: hidden;
-      padding: 48px 64px 56px;
-      flex-direction: column; justify-content: space-between;
+      padding: var(--slide-pad, 36px 48px 32px);
+      flex-direction: column; gap: 16px;
     }
     .slide.active { display: flex; }
+    .slide .slide-body { flex: 1; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+    .slide .slide-foot { margin-top: auto; }
 
     /* 内嵌逐字稿 DOM 契约：默认彻底隐藏，严禁占用画布空间 */
     .slide aside.speaker-notes { display: none !important; }
@@ -221,6 +223,9 @@
         counter.textContent = `${idx + 1} / ${slides.length}`;
         const noteEl = slides[idx]?.querySelector('aside.speaker-notes');
         notesBody.innerHTML = noteEl?.textContent?.trim() ? noteEl.innerHTML : '<p>（本页暂无逐字稿）</p>';
+        if (window.JeffySvgHelpers?.runOn && slides[idx]) {
+          requestAnimationFrame(() => window.JeffySvgHelpers.runOn(slides[idx]));
+        }
       }
 
       function renderFullScript() {

@@ -1,10 +1,18 @@
 /**
- * jeffy-design 极薄 SVG 后处理辅助（严格 ≤100 行）
+ * jeffy-design 极薄 SVG 后处理辅助（v2：兼容多页 PPT 隐藏 slide，幂等执行）
  * 1. maskLineLabels(svg, pad=4)   连线透明遮线（遇 [data-line-label] 自动在连线上抠出透明缺口）
  * 2. wrapLegend(svg, maxWidth)    底部图例自动居中换行（标记 [data-legend-item]）
  * 3. fitViewBox(svg, pad=12)      按实际文字与图元 getBBox() 自动外扩 viewBox 防切边
+ * 4. runOn(root)                  在目标页可见后按序执行 fitViewBox -> maskLineLabels -> wrapLegend
  */
+function isRendered(svg) {
+  if (!svg || !svg.isConnected) return false;
+  const r = svg.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
 export function maskLineLabels(svg, pad = 4) {
+  if (!isRendered(svg)) return;
   const NS = 'http://www.w3.org/2000/svg';
   const labels = [...svg.querySelectorAll('[data-line-label]')];
   const edges = [...svg.querySelectorAll('[data-edge]')];
@@ -30,6 +38,7 @@ export function maskLineLabels(svg, pad = 4) {
 
   for (const el of labels) {
     const b = el.getBBox();
+    if (!b.width || !b.height) continue;
     const cut = document.createElementNS(NS, 'rect');
     cut.setAttribute('x', b.x - pad); cut.setAttribute('y', b.y - pad);
     cut.setAttribute('width', b.width + pad * 2); cut.setAttribute('height', b.height + pad * 2);
@@ -41,6 +50,7 @@ export function maskLineLabels(svg, pad = 4) {
 }
 
 export function wrapLegend(svg, maxWidth, gapX = 18, gapY = 22) {
+  if (!isRendered(svg)) return;
   const group = svg.querySelector('[data-legend]');
   if (!group) return;
   const items = [...group.querySelectorAll('[data-legend-item]')];
@@ -70,6 +80,7 @@ export function wrapLegend(svg, maxWidth, gapX = 18, gapY = 22) {
 }
 
 export function fitViewBox(svg, pad = 12) {
+  if (!isRendered(svg)) return;
   const b = svg.getBBox();
   if (!b.width || !b.height) return;
   const x = Math.floor(b.x - pad);
@@ -77,4 +88,19 @@ export function fitViewBox(svg, pad = 12) {
   const w = Math.ceil(b.width + pad * 2);
   const h = Math.ceil(b.height + pad * 2);
   svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+}
+
+export function runOn(root = document) {
+  for (const svg of root.querySelectorAll('svg')) {
+    if (svg.dataset.svgFixed === '1' || !isRendered(svg)) continue;
+    if (svg.hasAttribute('data-fit-viewbox')) fitViewBox(svg);
+    maskLineLabels(svg);
+    const legendW = Number(svg.getAttribute('data-legend-width') || 0);
+    if (legendW > 0) wrapLegend(svg, legendW);
+    svg.dataset.svgFixed = '1';
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.JeffySvgHelpers = { fitViewBox, maskLineLabels, wrapLegend, runOn };
 }

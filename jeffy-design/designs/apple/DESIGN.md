@@ -46,7 +46,7 @@
 
 - **跨平台零安装 Webfont 引入（推荐放 `<head>`，联网生效、离线自动回落）**：
 ```html
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;600;700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600&family=Noto+Sans+SC:wght@400;600;700&display=swap" />
 ```
 - **派生律（永不穷举灰阶或色阶）**：多档中性灰阶由 `color-mix(in srgb, var(--fg) <比例>, var(--bg))` 派生（如 `55% / 36% / 22% / 10%`）；热力图/面积淡底由 `color-mix(in srgb, var(--accent) <比例>, var(--surface))` 派生（如 `10% / 24% / 45% / 72% / 100%`）。
 
@@ -60,21 +60,21 @@
 
 ```css
 /* 直接挂 class，不手敲散装字号与行高 */
-.t-hero    { font: 700 72px/1.02 var(--font-display); letter-spacing: -0.04em; }
-.t-display { font: 700 44px/1.08 var(--font-display); letter-spacing: -0.025em; }
-.t-h1      { font: 600 28px/1.20 var(--font-display); letter-spacing: -0.015em; }
+.t-hero    { font: 700 72px/1.10 var(--font-display); letter-spacing: -0.03em; }
+.t-display { font: 700 44px/1.14 var(--font-display); letter-spacing: -0.02em; }
+.t-h1      { font: 600 28px/1.22 var(--font-display); letter-spacing: -0.015em; }
 .t-h2      { font: 600 20px/1.30 var(--font-display); }
 .t-body    { font: 400 17px/1.47 var(--font-body); }
 .t-body-sm { font: 400 14px/1.40 var(--font-body); }
 .t-caption { font: 400 12px/1.42 var(--font-body); color: var(--muted-fg); }
-.t-mono    { font: 500 11px/1.30 var(--font-mono); letter-spacing: 0.06em; color: var(--muted-fg); }
+.t-mono    { font: 600 11px/1.30 var(--font-mono); letter-spacing: 0.06em; color: var(--muted-fg); }
 ```
 
 ---
 
 ## 3. 空间模数、材质血统与焦点克制
 
-- **4px 空间模数**：所有 `padding / gap / margin` 必须是 `4px` 的整数倍（默认推荐：Bento/卡片内边距 `24px`、网格间隙 `16px`、标题与正文间距 `8px`、主按钮高 `38px` 全圆胶囊）。
+- **4px 空间模数**：所有 `padding / gap / margin` 必须是 `4px` 的整数倍（默认推荐：Bento/卡片内边距 `24px`、网格间隙 `16px`、标题与正文间距 `8px`、主按钮高 `36px` 全圆胶囊）。
 - **材质与层级（写死）**：**零投影、零渐变、零玻璃特效**；严格靠 `--bg`（铝灰）与 `--surface`（纯白）明暗交替 + `1px solid var(--border)` 分层。
 - **招牌构图**：**Bento Grid（便当盒非对称网格）**——主角大格占 40%–50% 视觉权重，每格只讲 1 个核心事实。
 - **视觉克制**：`--accent` 单屏/单页最多 **1–2 处**；正文对比度 **≥ 4.5:1**（`#1D1D1F` 在 `#F5F5F7` 上 `15.1:1`，`#0066CC` 在 `#FFFFFF` 上 `5.5:1`）。

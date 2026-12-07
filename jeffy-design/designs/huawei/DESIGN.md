@@ -16,19 +16,19 @@
   --bg: #FFFFFF;             --fg: #1F2329;
   --surface: #F6F7F9;        --surface-fg: #1F2329;
   --muted-fg: #5C626B;
-  --accent: #CF0A2C;         --accent-fg: #FFFFFF;     /* 官方华为红，白底 5.9:1 */
+  --accent: #CF0A2C;         --accent-fg: #FFFFFF;     /* 官方华为红，白底 5.63:1 */
   --accent-hover: #A80723;
   --border: color-mix(in srgb, var(--fg) 12%, transparent);
 
   /* 务实工程质感，全面禁渐变、禁玻璃与厚重阴影 */
   --expressive: none;
 
-  /* 状态种子色（均保证白底与冷灰底对比度 ≥4.5:1；深告警红与品牌红区分层级） */
-  --ok: #1A7F37;             --warn: #B25000;          --danger: #9E001C;
+  /* 状态种子色（均保证白底、冷灰底及 6%–10% 浅派生底对比度 ≥4.5:1；深告警红与品牌红区分层级） */
+  --ok: #146C2E;             --warn: #9A4300;          --danger: #9E001C;
 
   /* 分类种子色板（多类别严格按序取用：华为红主导，工程蓝托底架构，灰阶退居对照） */
   --chart-1: #CF0A2C;        --chart-2: #1D4E89;
-  --chart-3: #1A7F37;        --chart-4: #B25000;       --chart-5: #5C626B;
+  --chart-3: #146C2E;        --chart-4: #9A4300;       --chart-5: #5C626B;
 
   /* 跨平台字体栈（原版优先：HarmonyOS Sans + HarmonyOS Sans SC，未安装时回落 Noto Sans SC） */
   --font-display: "HarmonyOS Sans", "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
@@ -48,7 +48,7 @@
 ```html
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&display=swap" />
 ```
-- **派生律（永不穷举灰阶或色阶）**：多档中性灰阶由 `color-mix(in srgb, var(--fg) <比例>, var(--bg))` 派生（如 `65% / 38% / 20% / 8%`）；热力图与模块淡红锚底由 `color-mix(in srgb, var(--accent) <比例>, var(--bg))` 派生（如 `6% / 14% / 35% / 75% / 100%`）。
+- **派生律（永不穷举灰阶或色阶）**：多档中性灰阶由 `color-mix(in srgb, var(--fg) <比例>, var(--bg))` 派生（如 `65% / 38% / 20% / 8%`）；模块淡红锚底严格控制在 `5%–6%`（`color-mix(in srgb, var(--accent) 6%, var(--bg))`，确保 `--accent` 文字对比度 ≥5.0:1），热力图高浓色块使用白字反白。
 - **品牌红与告警红防冲突律**：`--accent`（`#CF0A2C`）专用于**模块编号、页面顶栏细红线、核心指标与主角焦点**；表达业务风险/负面指标时使用深告警红 `--danger`（`#9E001C`）并强制配显式负号或“风险/偏差”文字标签，绝不靠单色猜测语义。
 
 ---
@@ -61,8 +61,8 @@
 
 ```css
 /* 直接挂 class，不手敲散装字号与行高 */
-.t-hero    { font: 700 56px/1.06 var(--font-display); letter-spacing: -0.03em; }
-.t-display { font: 700 40px/1.10 var(--font-display); letter-spacing: -0.02em; }
+.t-hero    { font: 700 56px/1.14 var(--font-display); letter-spacing: -0.02em; }
+.t-display { font: 700 40px/1.16 var(--font-display); letter-spacing: -0.02em; }
 .t-h1      { font: 700 26px/1.22 var(--font-display); }
 .t-h2      { font: 700 20px/1.30 var(--font-display); }
 .t-h3      { font: 600 16px/1.35 var(--font-display); }
