@@ -5,7 +5,7 @@
  * 2. 智能白名单：自动从 #jeffy-manifest.design 识别 5 套风格的合法字号白名单（--sizes 可显式覆盖），豁免 data-cover-scale 封面大字
  * 3. 浏览器实测：祖先链可见性递归过滤（根治隐藏页 SVG 白字 1.00:1 误报）/ 多层半透明底色合成 / 防 scale(<1) 与 SVG viewBox 隐性缩字
  *    / 对比度≥4.5:1 / 叶子文本碰撞 / 画布溢出与容器内吞字(INNER_CLIP) / 零裂图拉伸 / 禁左侧粗彩条
- * 4. 质量与结构审计（warnings，--strict 升级为 error）：MANIFEST_INCOMPLETE / TEXT_OVERLOAD / LAYOUT_VOID / EMPTY_SPEAKER_NOTES
+ * 4. 质量与结构审计（warnings，--strict 升级为 error）：MANIFEST_INCOMPLETE / LAYOUT_VOID / EMPTY_SPEAKER_NOTES（单页字数仅作为 telemetry 观测读数，不设硬上限）
  * 5. 跨平台自愈：自动探测带 playwright 的 Python 解释器；国内环境 Google Fonts 4s 超时自动降级回落本地字体
  *
  * 用法：node scripts/inspect.mjs <input.html> [--sizes=...] [--shot=out.png] [--strict]
@@ -380,9 +380,7 @@ CHECK_JS = """(allowedArr) => {
 }"""
 
 QUALITY_JS = """(mode) => {
-  const limits = { keynote: 240, hybrid: 480, 'read-ahead': 650 };
-  const limit = limits[mode] || 480;
-  const textOverloads = [], layoutVoids = [], emptyNotes = [], perSlide = [];
+  const layoutVoids = [], emptyNotes = [], perSlide = [];
   const slides = [...document.querySelectorAll('.slide[data-canvas]')];
   let totalChars = 0, totalSvgs = 0, maxChars = 0, maxCharsPage = '';
   slides.forEach((sl, idx) => {
@@ -392,9 +390,6 @@ QUALITY_JS = """(mode) => {
     const chars = (clone.textContent || '').replace(/\\s+/g, '').length;
     totalChars += chars;
     if (chars > maxChars) { maxChars = chars; maxCharsPage = pLabel; }
-    if (chars > limit) {
-      textOverloads.push(pLabel + ': ' + chars + '字 > ' + limit + ' (' + mode + ')');
-    }
     const noteEl = sl.querySelector('aside.speaker-notes');
     const noteChars = noteEl ? (noteEl.textContent || '').replace(/\\s+/g, '').length : 0;
     if (mode !== 'read-ahead' && noteChars === 0) {
@@ -426,7 +421,7 @@ QUALITY_JS = """(mode) => {
     perSlide.push({ page: pLabel, chars, bottomVoidPx: voidH, svgCount, noteChars });
   });
   return {
-    textOverloads, layoutVoids, emptyNotes,
+    layoutVoids, emptyNotes,
     telemetry: {
       consumptionMode: mode,
       slideCount: slides.length,
@@ -588,7 +583,6 @@ if (res.status !== 0) {
     telemetry = qualityAudit.telemetry || null;
     if (telemetry) telemetry.factsCount = Array.isArray(manifestObj?.facts) ? manifestObj.facts.length : 0;
     const targetList = strictMode ? issues : warnings;
-    if (qualityAudit.textOverloads?.length) targetList.push({ code: 'TEXT_OVERLOAD', message: '单页可见字数超出所选消费模式推荐上限，建议拆页或精简文案', samples: qualityAudit.textOverloads });
     if (qualityAudit.layoutVoids?.length) targetList.push({ code: 'LAYOUT_VOID', message: '页面主体底部留白过大，建议调整垂直排版或补充实质支撑内容', samples: qualityAudit.layoutVoids });
     if (qualityAudit.emptyNotes?.length) targetList.push({ code: 'EMPTY_SPEAKER_NOTES', message: '以下页面缺少内嵌逐字稿 <aside class="speaker-notes">', samples: qualityAudit.emptyNotes });
   }
