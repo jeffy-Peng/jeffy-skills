@@ -2,7 +2,7 @@
 name: jeffy-design
 slug: jeffy-design
 displayName: Jeffy Design
-version: 2.0.0
+version: 2.1.0
 summary: 轻量级 AI 视觉设计系统：以“严控结果、放松手段”为原则，用 8 套构图几何驱动的品牌风格、14 类图表规范与确定性组装/体检/导出工具链，产出高水准汇报 PPT、高清海报与交互原型。
 description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清海报/信息图与可交互产品原型三大媒介，内置数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等 14 类）、架构图、泳道流程图与决策矩阵规范，提供 Apple / Huawei / McKinsey / Anthropic / Linear / Patagonia / Song / Riso 八套生成语法风格、官方分块组装（build-deck.mjs）、确定性视觉体检与健康度仪表盘（inspect.mjs）及 PNG/PDF 矢量导出（export.mjs）。当用户要求制作 HTML 演示文稿、经营/战略汇报页、高清海报/长图、可交互产品原型或高颜值数据可视化时使用。不负责原生可编辑 .pptx 模板填充（交 ppt-master）或手绘 Excalidraw 草图。
 tags:
