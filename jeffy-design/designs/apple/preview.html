@@ -3,359 +3,119 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apple · 经典极简画廊风（由 designs/apple.md 1:1 驱动）</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;600;700&display=swap" />
+  <title>Apple · 经典极简画廊风 构图样页</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600&family=Noto+Sans+SC:wght@400;600;700&display=swap" />
   <style>
-    /* 直接 1:1 抄自 designs/apple.md，纯净单套 */
     :root {
       --bg: #F5F5F7;             --fg: #1D1D1F;
       --surface: #FFFFFF;        --surface-fg: #1D1D1F;
-      --muted: #E8E8ED;          --muted-fg: #6E6E73;
+      --muted-fg: #6E6E73;
       --accent: #0066CC;         --accent-fg: #FFFFFF;
-      --accent-hover: #0071E3;
-      --accent-tint: rgba(0, 102, 204, 0.08);
-      --border: rgba(29, 29, 31, 0.09);
-      --ok: #1E7E34;             --warn: #B25000;
-      --danger: #D70015;         --focus-ring: rgba(0, 113, 227, 0.36);
-      --backdrop: #E5E5EA;       --bar-lo: #C7C7CC;
-      --font-display: "SF Pro Display", "SF Pro SC", "PingFang SC", "Inter", "Segoe UI Variable Display", "Noto Sans SC", "Microsoft YaHei", -apple-system, sans-serif;
-      --font-body: "SF Pro Text", "SF Pro SC", "PingFang SC", "Inter", "Segoe UI Variable Text", "Noto Sans SC", "Microsoft YaHei", -apple-system, sans-serif;
-      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --space-1: 4px;   --space-2: 8px;   --space-3: 16px;
-      --space-4: 24px;  --space-5: 32px;  --space-6: 48px;
-      --radius-sm: 10px; --radius-md: 20px; --radius-pill: 9999px;
-      --line-thin: 1px;
+      --border: color-mix(in srgb, var(--fg) 9%, transparent);
+      --ok: #1E7E34;
+      --font-display: "SF Pro Display", "SF Pro SC", "PingFang SC", "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-body: "SF Pro Text", "SF Pro SC", "PingFang SC", "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", monospace;
+      --radius-sm: 10px;         --radius-md: 20px;        --radius-pill: 9999px;
+      --frame-bg: color-mix(in srgb, var(--fg) 10%, var(--bg));
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--backdrop);
-      color: var(--fg);
-      font-family: var(--font-body);
-      padding: 28px;
-      -webkit-font-smoothing: antialiased;
+    body { background: var(--frame-bg); color: var(--fg); font-family: var(--font-body); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; -webkit-font-smoothing: antialiased; }
+    .t-hero    { font: 700 72px/1.06 var(--font-display); letter-spacing: -0.03em; }
+    .t-display { font: 700 44px/1.12 var(--font-display); letter-spacing: -0.02em; }
+    .t-h1      { font: 600 28px/1.22 var(--font-display); letter-spacing: -0.015em; }
+    .t-h2      { font: 600 20px/1.30 var(--font-display); }
+    .t-body    { font: 400 17px/1.47 var(--font-body); }
+    .t-body-sm { font: 400 14px/1.40 var(--font-body); }
+    .t-caption { font: 400 12px/1.42 var(--font-body); color: var(--muted-fg); }
+    .t-mono    { font: 600 11px/1.30 var(--font-mono); letter-spacing: 0.06em; color: var(--muted-fg); }
+    .num       { font-variant-numeric: tabular-nums; }
+
+    .slide {
+      width: 1280px; height: 720px; background: var(--bg); color: var(--fg);
+      padding: 48px 64px 44px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
     }
-
-    .board {
-      max-width: 1360px;
-      margin: 0 auto;
-      background: var(--bg);
-      border: var(--line-thin) solid var(--border);
-      border-radius: 28px;
-      padding: var(--space-5);
-      display: grid;
-      grid-template-columns: 390px 1fr;
-      gap: var(--space-5);
-    }
-
-    /* Left Identity Column */
-    .col-left { display: flex; flex-direction: column; gap: var(--space-3); }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; }
-    .idx { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted-fg); }
-    .badge-dark {
-      background: var(--fg); color: var(--surface);
-      font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: var(--radius-pill);
-    }
-
-    .brand-title { font-family: var(--font-display); font-size: 36px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.1; }
-    .brand-sub { font-size: 13.5px; color: var(--muted-fg); line-height: 1.5; margin-top: 6px; }
-
-    .dials { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
-    .dial { background: var(--surface); border: var(--line-thin) solid var(--border); border-radius: var(--radius-sm); padding: 10px 11px; }
-    .dial-k { font-size: 10.5px; color: var(--muted-fg); }
-    .dial-v { font-family: var(--font-mono); font-size: 15px; font-weight: 700; margin-top: 2px; }
-
-    .sec-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 600; margin-bottom: var(--space-2); }
-    .sec-head span { font-family: var(--font-mono); font-size: 10px; color: var(--muted-fg); letter-spacing: 0.06em; }
-
-    .ratio-bar { height: 16px; border-radius: 7px; overflow: hidden; display: flex; border: var(--line-thin) solid var(--border); margin-bottom: var(--space-2); }
-
-    .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-    .swatch { background: var(--surface); border: var(--line-thin) solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; align-items: center; gap: 9px; }
-    .dot { width: 22px; height: 22px; border-radius: 6px; border: var(--line-thin) solid var(--border); flex-shrink: 0; }
-    .sw-hex { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
-    .sw-name { font-size: 11px; color: var(--muted-fg); }
-
-    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-    .kv { background: var(--surface); border: var(--line-thin) solid var(--border); border-radius: 10px; padding: 10px 11px; }
-    .kv-k { font-size: 10.5px; color: var(--muted-fg); }
-    .kv-v { font-size: 12.5px; font-weight: 600; margin-top: 2px; line-height: 1.35; }
-
-    .rules-box {
-      background: var(--surface); border: var(--line-thin) solid var(--border);
-      border-radius: 14px; padding: var(--space-3);
-      display: flex; flex-direction: column; gap: 9px; font-size: 12px; line-height: 1.5;
-    }
-    .rule { display: flex; gap: var(--space-2); align-items: flex-start; }
-    .tag-do { background: var(--accent); color: var(--accent-fg); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; flex-shrink: 0; margin-top: 1px; }
-    .tag-no { background: var(--muted); color: var(--muted-fg); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; flex-shrink: 0; margin-top: 1px; }
-
-    .file-pill {
-      background: var(--surface); border: var(--line-thin) solid var(--border);
-      border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: var(--space-2);
-      font-family: var(--font-mono); font-size: 11px; color: var(--muted-fg);
-    }
-    .file-pill b { background: var(--accent); color: var(--accent-fg); padding: 2px 6px; border-radius: 4px; font-size: 10px; }
-
-    /* Right Column: Classic Pure Light Apple Proof */
-    .col-right { display: flex; flex-direction: column; gap: var(--space-4); }
-
-    /* 1. Classic Bento Grid + Hero Stat + Axis-less Chart */
     .bento {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      grid-template-rows: auto auto;
-      gap: var(--space-3);
+      flex: 1; display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; margin-top: 28px; min-height: 0;
     }
-
-    .bento-card {
-      background: var(--surface);
-      border: var(--line-thin) solid var(--border);
-      border-radius: var(--radius-md);
-      padding: var(--space-4);
-    }
-
     .bento-hero {
-      grid-row: 1 / 3;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 330px;
+      background: var(--surface); border-radius: var(--radius-md); border: 1px solid var(--border);
+      padding: 40px 44px; display: flex; flex-direction: column; justify-content: space-between;
     }
-
-    .bento-kicker {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      letter-spacing: 0.08em;
-      color: var(--muted-fg);
-      margin-bottom: var(--space-2);
+    .bento-right {
+      display: grid; grid-template-rows: 1fr 1fr; gap: 20px;
     }
-
-    .hero-stat {
-      font-family: var(--font-display);
-      font-size: 72px;
-      font-weight: 700;
-      line-height: 1.02;
-      letter-spacing: -0.04em;
-      color: var(--fg);
+    .bento-cell {
+      background: var(--surface); border-radius: var(--radius-md); border: 1px solid var(--border);
+      padding: 28px 32px; display: flex; flex-direction: column; justify-content: space-between;
     }
-
-    .hero-stat span { color: var(--accent); }
-
-    .bento-hero h3 {
-      font-family: var(--font-display);
-      font-size: 24px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      margin-top: var(--space-2);
+    .pill {
+      display: inline-flex; align-items: center; height: 28px; padding: 0 14px;
+      border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+      color: var(--accent); font: 600 12px/1 var(--font-body);
     }
-
-    .bento-hero p {
-      font-size: 15px;
-      color: var(--muted-fg);
-      line-height: 1.5;
-      margin-top: var(--space-2);
-      max-width: 340px;
-    }
-
-    .kn-chart {
-      margin-top: var(--space-4);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .kn-row { display: flex; flex-direction: column; gap: 6px; }
-    .kn-meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted-fg); }
-    .kn-meta b { color: var(--fg); font-weight: 600; }
-    .kn-track { height: 10px; border-radius: 999px; background: var(--bg); overflow: hidden; }
-    .kn-bar-hi { height: 100%; width: 92%; border-radius: 999px; background: var(--accent); }
-    .kn-bar-lo { height: 100%; width: 46%; border-radius: 999px; background: var(--bar-lo); }
-
-    .bento-mini-stat {
-      font-family: var(--font-display);
-      font-size: 42px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.06;
-      color: var(--fg);
-    }
-
-    .bento-mini-desc {
-      font-size: 14px;
-      color: var(--muted-fg);
-      margin-top: 8px;
-      line-height: 1.48;
-    }
-
-    /* 2. Bottom Proof: Product UI + Typography & States */
-    .bottom-stage {
-      background: var(--surface);
-      border: var(--line-thin) solid var(--border);
-      border-radius: var(--radius-md);
-      padding: var(--space-4);
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: var(--space-4);
-      align-items: center;
-      flex: 1;
-    }
-
-    .light-left .kicker { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--muted-fg); margin-bottom: 6px; }
-    .light-left h3 { font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
-    .light-left p { font-size: 16px; color: var(--muted-fg); line-height: 1.48; margin-top: 8px; }
-    .light-actions { display: flex; gap: 10px; margin-top: var(--space-4); }
-
-    .btn-primary {
-      background: var(--accent); color: var(--accent-fg);
-      height: 38px; padding: 0 22px; border-radius: var(--radius-pill);
-      display: inline-flex; align-items: center; font-size: 14px; font-weight: 500;
-    }
-    .btn-ghost {
-      border: var(--line-thin) solid var(--accent); color: var(--accent);
-      height: 38px; padding: 0 22px; border-radius: var(--radius-pill);
-      display: inline-flex; align-items: center; font-size: 14px; font-weight: 500;
-    }
-
-    .light-right {
-      background: var(--bg);
-      border: var(--line-thin) solid var(--border);
-      border-radius: 16px;
-      padding: var(--space-3);
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .t-row { display: flex; justify-content: space-between; align-items: baseline; border-bottom: var(--line-thin) solid var(--border); padding-bottom: 6px; }
-    .t-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .t-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted-fg); }
-
-    .states-row { display: flex; gap: 8px; margin-top: 4px; }
-    .st-pill { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--border); }
+    .bar-track { height: 10px; border-radius: var(--radius-pill); background: var(--bg); overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+    .bar-old   { height: 100%; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--fg) 22%, var(--bg)); }
   </style>
 </head>
 <body>
-  <div class="board">
-    <!-- Left Identity Card -->
-    <section class="col-left">
-      <div class="top-bar">
-        <span class="idx">01 / DESIGN.MD</span>
-        <span class="badge-dark">经典极简画廊</span>
-      </div>
-
+  <section class="slide" data-canvas data-size="1280x720">
+    <header style="display:flex; justify-content:space-between; align-items:flex-end;">
       <div>
-        <h1 class="brand-title">Apple</h1>
-        <p class="brand-sub">雾面铝灰与纯白交替的大留白画廊，以超大英雄数字与 Bento 便当盒建立秩序，全页只留一个交互蓝。</p>
+        <div class="t-mono" style="margin-bottom:8px;">APPLE GALLERY · BENTO ARCHITECTURE</div>
+        <h1 class="t-display">一整天不插电。轻到忘记它在包里。</h1>
       </div>
+      <span class="pill">M5 PRO · 3NM GEN 2</span>
+    </header>
 
-      <div class="dials">
-        <div class="dial"><div class="dial-k">版式变化度</div><div class="dial-v">4 / 10</div></div>
-        <div class="dial"><div class="dial-k">动效克制度</div><div class="dial-v">3 / 10</div></div>
-        <div class="dial"><div class="dial-k">信息密度</div><div class="dial-v">3 / 10</div></div>
-      </div>
-
-      <div>
-        <div class="sec-head">官方色板比例 <span>PALETTE RATIO</span></div>
-        <div class="ratio-bar">
-          <div style="width:58%;background:var(--bg);"></div>
-          <div style="width:24%;background:var(--surface);"></div>
-          <div style="width:13%;background:var(--fg);"></div>
-          <div style="width:5%;background:var(--accent);"></div>
+    <main class="bento">
+      <!-- 左侧主角大格（占 55% 视觉权重，只讲 1 个核心事实） -->
+      <div class="bento-hero">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="t-h2" style="color:var(--muted-fg);">视频连续播放续航</span>
+          <span class="t-mono" style="color:var(--accent);">+4 HRS VS GEN 1</span>
         </div>
-        <div class="swatches">
-          <div class="swatch"><div class="dot" style="background:var(--bg);"></div><div><div class="sw-hex">#F5F5F7</div><div class="sw-name">画布铝灰 --bg</div></div></div>
-          <div class="swatch"><div class="dot" style="background:var(--surface);"></div><div><div class="sw-hex">#FFFFFF</div><div class="sw-name">纯白板块 --surface</div></div></div>
-          <div class="swatch"><div class="dot" style="background:var(--fg);"></div><div><div class="sw-hex">#1D1D1F</div><div class="sw-name">深炭主墨 --fg</div></div></div>
-          <div class="swatch"><div class="dot" style="background:var(--accent);"></div><div><div class="sw-hex">#0066CC</div><div class="sw-name">唯一交互蓝 --accent</div></div></div>
-        </div>
-      </div>
 
-      <div>
-        <div class="sec-head">招牌构图与形体 <span>SIGNATURE &amp; FORM</span></div>
-        <div class="kv-grid">
-          <div class="kv"><div class="kv-k">招牌构图</div><div class="kv-v">Bento Grid 便当盒</div></div>
-          <div class="kv"><div class="kv-k">材质与层级</div><div class="kv-v">零阴影 · 明暗交替</div></div>
-          <div class="kv"><div class="kv-k">英雄字阶</div><div class="kv-v">72px / 1.02 / -0.04em</div></div>
-          <div class="kv"><div class="kv-k">动效物理</div><div class="kv-v">无回弹阻尼弹簧</div></div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="t-hero num" style="color:var(--accent);">22<span class="t-display" style="color:var(--fg);"> 小时</span></div>
+          <p class="t-body" style="color:var(--muted-fg); max-width:440px;">从早间航班到深夜交付，整日高负载办公无需随身携带电源适配器。</p>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between;"><span class="t-body-sm" style="font-weight:600;">新一代 3nm 能效核心</span><span class="t-body-sm num" style="color:var(--accent); font-weight:600;">22h</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+          <div style="display:flex; justify-content:space-between; margin-top:4px;"><span class="t-caption">上一代基准机型</span><span class="t-caption num">18h</span></div>
+          <div class="bar-track"><div class="bar-old" style="width:82%;"></div></div>
         </div>
       </div>
 
-      <div class="rules-box">
-        <div class="rule"><span class="tag-do">必做</span><span>用 Bento 主角大格定主次；发布会图表去轴去网格，直接突出 hero-stat 结论。</span></div>
-        <div class="rule"><span class="tag-no">避坑</span><span>零阴影、零渐变、零玻璃特效；不把多个无关元素同时涂成 #0066CC。</span></div>
-      </div>
-
-      <div class="file-pill">
-        <b>FILE</b>
-        <span>designs/apple.md</span>
-      </div>
-    </section>
-
-    <!-- Right Classic Pure Light Proof -->
-    <section class="col-right">
-      <div class="bento">
-        <div class="bento-card bento-hero">
-          <div>
-            <div class="bento-kicker">BENTO HERO · 去轴极简图表</div>
-            <div class="hero-stat"><span>2x</span> faster</div>
-            <h3>单页交付效率翻倍。</h3>
-            <p>主角大格占 50% 视觉权重，砍掉多余网格与坐标轴，靠纯粹字号对比与留白一击命中。</p>
+      <!-- 右侧两格错落：每格只讲 1 个体验突破 -->
+      <div class="bento-right">
+        <div class="bento-cell">
+          <span class="t-mono">THERMAL SILENCE</span>
+          <div style="display:flex; align-items:baseline; gap:14px;">
+            <span class="t-display num">0 dB</span>
+            <span class="t-h2" style="color:var(--muted-fg);">全天候无风扇静音</span>
           </div>
-          <div class="kn-chart">
-            <div class="kn-row">
-              <div class="kn-meta"><b>新版 jeffy-design</b><b>2.0x</b></div>
-              <div class="kn-track"><div class="kn-bar-hi"></div></div>
-            </div>
-            <div class="kn-row">
-              <div class="kn-meta"><span>旧版重型引擎</span><span>1.0x</span></div>
-              <div class="kn-track"><div class="kn-bar-lo"></div></div>
-            </div>
+          <p class="t-body-sm" style="color:var(--muted-fg);">日常剪辑与代码编译全程零风噪，图书馆与会议室安静如纸。</p>
+        </div>
+
+        <div class="bento-cell">
+          <span class="t-mono">WEIGHT &amp; PROFILE</span>
+          <div style="display:flex; align-items:baseline; gap:14px;">
+            <span class="t-display num">1.24<span class="t-h1"> kg</span></span>
+            <span class="t-h2" style="color:var(--ok);">减重 14%</span>
           </div>
-        </div>
-
-        <div class="bento-card">
-          <div class="bento-kicker">ONE IDEA PER CELL</div>
-          <div class="bento-mini-stat">22 小时</div>
-          <div class="bento-mini-desc">满电从早到晚，不用找插座。每格只讲一件事。</div>
-        </div>
-
-        <div class="bento-card">
-          <div class="bento-kicker">ZERO SHADOW · PURE SURFACE</div>
-          <div class="bento-mini-stat">15.1 : 1</div>
-          <div class="bento-mini-desc">纯白板块落在雾面铝灰之上，克制高对比，历久弥新。</div>
+          <p class="t-body-sm" style="color:var(--muted-fg);">100% 再生铝合金一体成型机身，薄至 11.3 毫米。</p>
         </div>
       </div>
+    </main>
 
-      <div class="bottom-stage">
-        <div class="light-left">
-          <div class="kicker">PRODUCT UI &amp; POSTER PROOF</div>
-          <h3>克制，是穿越周期的秩序。</h3>
-          <p>同一份纯净单套 apple.md，无缝贯通 PPT、海报与产品界面，绝不靠花哨特效抢戏。</p>
-          <div class="light-actions">
-            <span class="btn-primary">进一步了解</span>
-            <span class="btn-ghost">查看规格</span>
-          </div>
-        </div>
-        <div class="light-right">
-          <div class="t-row">
-            <span style="font-size:20px;font-weight:600;letter-spacing:-0.02em;">核心判断 H1</span>
-            <span class="t-meta">28 / 1.20</span>
-          </div>
-          <div class="t-row">
-            <span style="font-size:15px;">正文说明 Body</span>
-            <span class="t-meta">17 / 1.47</span>
-          </div>
-          <div class="t-row">
-            <span style="font-size:12px;color:var(--muted-fg);">图注口径 Caption</span>
-            <span class="t-meta">12 / 1.45</span>
-          </div>
-          <div class="states-row">
-            <span class="st-pill" style="color:color-mix(in srgb,var(--ok) 82%,var(--fg));background:color-mix(in srgb,var(--ok) 8%,var(--surface));border-color:color-mix(in srgb,var(--ok) 20%,transparent);">● 正常</span>
-            <span class="st-pill" style="color:color-mix(in srgb,var(--warn) 82%,var(--fg));background:color-mix(in srgb,var(--warn) 8%,var(--surface));border-color:color-mix(in srgb,var(--warn) 20%,transparent);">● 预警</span>
-            <span class="st-pill" style="color:color-mix(in srgb,var(--danger) 85%,var(--fg));background:color-mix(in srgb,var(--danger) 8%,var(--surface));border-color:color-mix(in srgb,var(--danger) 20%,transparent);">● 报错</span>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
+    <footer style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+      <span class="t-caption">Apple 构图几何：大留白画廊 + 非对称 Bento 主角大格（400/600/700 字重、17px 正文、零投影）</span>
+      <span class="t-mono">01 / 08</span>
+    </footer>
+  </section>
 </body>
 </html>
