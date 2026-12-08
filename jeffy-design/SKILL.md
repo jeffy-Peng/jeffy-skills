@@ -39,7 +39,7 @@ iconUrl: https://raw.githubusercontent.com/jeffy-Peng/jeffy-skills/main/jeffy-de
    - **数据图表（14 张经典卡片）**：`patterns/charts.md`（柱/条/折线/柱折双轴/瀑布/桑基/堆叠/分组/环饼/漏斗/气泡四象限/哑铃坡度/热力队列/雷达）
    - **架构与概念图**：`patterns/diagrams.md`（分层架构、Before/After 演进、因果闭环）
    - **流程、泳道、时序与路线图**：`patterns/flows.md`（决策流程、跨角色泳道、时间轴/甘特、系统时序）
-   - **表格、KPI 带与 Bento 排版**：`patterns/layout-tables.md`（决策矩阵、KPI 指标带、Bento 网格）
+   - **表格、KPI 带、Bento 与影像画报**：`patterns/layout-tables.md`（决策矩阵、KPI 指标带、Bento 网格、全出血/非对称影像画报 `L-05`）
 
 ---
 
