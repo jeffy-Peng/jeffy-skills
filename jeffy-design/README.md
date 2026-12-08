@@ -20,7 +20,9 @@ jeffy-design/
 │   ├── mckinsey/               # McKinsey 顶级咨询深蓝纸面风（DESIGN.md + preview.html/png）
 │   ├── anthropic/              # Anthropic 暖纸克制编辑风（DESIGN.md + preview.html/png）
 │   ├── linear/                 # Linear 暗色精密科技风（DESIGN.md + preview.html/png）
-│   └── patagonia/              # Patagonia / Arc'teryx 硬核山野纪实风（DESIGN.md + preview.html/png）
+│   ├── patagonia/              # Patagonia / Arc'teryx 硬核山野纪实风（DESIGN.md + preview.html/png）
+│   ├── song/                   # Song 宋韵新中式宣纸风（DESIGN.md + preview.html/png）
+│   └── riso/                   # Riso 满版复古招贴与高张力创意风（DESIGN.md + preview.html/png）
 ├── patterns/                   # 模式层：不可违背的语义红线 + 精简模式卡片
 │   ├── charts.md               # 14 张经典数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等）
 │   ├── diagrams.md             # 分层架构、Before/After 变更对比、因果反馈环

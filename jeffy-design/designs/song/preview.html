@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Song v2 · 宋韵低地平线大留白构图实验</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" />
+  <style>
+    :root {
+      --bg: #F5F1E8;             --fg: #1C1D1A;
+      --surface: #EAE4D6;        --surface-fg: #1C1D1A;
+      --muted-fg: #545650;
+      --accent: #A62B22;         --accent-fg: #F5F1E8;
+      --chart-1: #29524C;
+      --border: color-mix(in srgb, var(--fg) 16%, transparent);
+      --font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --font-body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+      --frame-bg: color-mix(in srgb, var(--fg) 14%, var(--bg));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--frame-bg); color: var(--fg); font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    }
+
+    .t-hero    { font: 600 60px/1.18 var(--font-display); letter-spacing: 0.08em; }
+    .t-display { font: 600 44px/1.20 var(--font-display); letter-spacing: 0.06em; }
+    .t-h1      { font: 600 28px/1.28 var(--font-display); letter-spacing: 0.04em; }
+    .t-h2      { font: 600 20px/1.36 var(--font-display); }
+    .t-h3      { font: 600 16px/1.40 var(--font-body); }
+    .t-body    { font: 400 14px/1.66 var(--font-body); }
+    .t-caption { font: 400 12px/1.44 var(--font-body); color: var(--muted-fg); }
+    .t-mono    { font: 500 11px/1.30 var(--font-mono); letter-spacing: 0.08em; color: var(--muted-fg); }
+
+    .slide {
+      width: 1280px; height: 720px;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    /* 构图几何原语：低水墨地平线 + 禅宗半圆枯笔环 + 65%以上计白当黑（零任何方卡片） */
+    .ink-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* 右上：非对称孤立竖排题跋 + 朱砂方印压秤 */
+    .colophon {
+      position: absolute;
+      top: 56px;
+      right: 76px;
+      z-index: 3;
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .v-text {
+      writing-mode: vertical-rl;
+      font: 500 14px/1.8 var(--font-display);
+      letter-spacing: 0.28em;
+      color: var(--muted-fg);
+    }
+    .v-text-sub {
+      writing-mode: vertical-rl;
+      font: 400 12px/1.8 var(--font-display);
+      letter-spacing: 0.22em;
+      color: var(--muted-fg);
+      margin-top: 28px;
+    }
+    .seal-stamp {
+      width: 32px;
+      padding: 6px 4px;
+      border: 1.5px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-fg);
+      writing-mode: vertical-rl;
+      text-align: center;
+      font: 600 14px/1.15 var(--font-display);
+      letter-spacing: 0.16em;
+      border-radius: 2px;
+      margin-top: 4px;
+    }
+
+    /* 中左：悬空于大片留白之上的主标题与无框细线策展序 */
+    .hero-field {
+      position: absolute;
+      left: 112px;
+      top: 136px;
+      z-index: 3;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .hairline {
+      width: 64px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    /* 无框三列策展数据（无底色、无边框，纯文字浮于留白之上） */
+    .floating-metrics {
+      display: flex;
+      gap: 56px;
+      margin-top: 12px;
+    }
+    .fm-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .page-mark {
+      position: absolute;
+      left: 112px;
+      bottom: 36px;
+      right: 76px;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-canvas data-size="1280x720">
+    <!-- 水墨构图几何：低地平线远山层叠 + 极淡枯笔圆环 -->
+    <svg class="ink-canvas" viewBox="0 0 1280 720" aria-hidden="true">
+      <!-- 开放式枯笔禅圆（轻托右侧气韵） -->
+      <path d="M 885 170 A 185 185 0 1 1 735 395" fill="none" stroke="color-mix(in srgb, var(--fg) 8%, transparent)" stroke-width="14" stroke-linecap="round" />
+      <path d="M 888 175 A 185 185 0 1 1 750 402" fill="none" stroke="color-mix(in srgb, var(--chart-1) 9%, transparent)" stroke-width="3" stroke-linecap="round" />
+
+      <!-- 低地平线不规则远山层（三层浓淡墨色，沉于画布下方 28%） -->
+      <path d="M 0 585 C 140 555, 210 590, 340 545 C 460 502, 560 568, 720 532 C 880 496, 1020 442, 1150 472 C 1215 487, 1255 468, 1280 456 L 1280 720 L 0 720 Z" fill="color-mix(in srgb, var(--chart-1) 11%, transparent)" />
+      <path d="M 0 622 C 190 594, 330 638, 510 598 C 680 560, 820 596, 980 544 C 1100 505, 1190 526, 1280 504 L 1280 720 L 0 720 Z" fill="color-mix(in srgb, var(--fg) 8%, transparent)" />
+      <path d="M 0 662 C 260 648, 490 676, 760 642 C 960 618, 1130 634, 1280 612 L 1280 720 L 0 720 Z" fill="color-mix(in srgb, var(--fg) 10%, transparent)" />
+      <!-- 一笔极细水平水岸线 -->
+      <line x1="112" y1="608" x2="540" y2="608" stroke="color-mix(in srgb, var(--fg) 18%, transparent)" stroke-width="1" />
+    </svg>
+
+    <!-- 右上：非对称孤立竖排题跋 + 朱砂孤印 -->
+    <aside class="colophon">
+      <div class="seal-stamp">宋韵</div>
+      <div class="v-text">器以载道 · 计白当黑</div>
+      <div class="v-text-sub">二〇二六 东方茶席策展卷一</div>
+    </aside>
+
+    <!-- 中左：大片留白中的核心主视觉（无任何方盒子） -->
+    <main class="hero-field">
+      <div class="t-caption" style="color:var(--chart-1); letter-spacing:0.14em;">SONG AESTHETICS · 非遗器物与空间叙事</div>
+      <h1 class="t-hero">素瓷青釉之间<br />重译当代东方茶席</h1>
+      <div class="hairline"></div>
+      <p class="t-body" style="color:var(--muted-fg); max-width:500px;">撤去一切方框与卡片装饰，让六成宣纸素白本身成为结构；仅以低地平线墨韵、一笔竖排题跋与方寸朱砂印，安放器物与风土。</p>
+
+      <div class="floating-metrics">
+        <div class="fm-item">
+          <span class="t-h1" style="color:var(--chart-1);">十二窑口</span>
+          <span class="t-caption">龙泉 · 建窑 · 景德镇实地采风</span>
+        </div>
+        <div class="fm-item">
+          <span class="t-h1">三十六器</span>
+          <span class="t-caption">手拉坯全手工素瓷复烧</span>
+        </div>
+        <div class="fm-item">
+          <span class="t-h1" style="color:var(--accent);">四时茶席</span>
+          <span class="t-caption">春明前 · 夏清饮 · 秋焙火 · 冬藏</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部极简页码（浮于水墨远山之上） -->
+    <footer class="page-mark">
+      <span class="t-caption">宋韵构图几何：低地平线水墨 + 开放禅圆 + 孤立竖排题跋与朱印（零方卡片网格）</span>
+      <span class="t-mono">卷一 · 01 / 12</span>
+    </footer>
+  </section>
+</body>
+</html>

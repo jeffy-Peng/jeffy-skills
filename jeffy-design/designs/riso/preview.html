@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riso v2 · 满版复古招贴构图实验</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600&family=Noto+Sans+SC:wght@400;700;900&family=Space+Grotesk:wght@700&display=swap" />
+  <style>
+    :root {
+      --bg: #13294B;             --fg: #FAF2E1;
+      --surface: #E6B325;        --surface-fg: #141412;
+      --muted-fg: #D4CBB8;
+      --accent: #B23A18;         --accent-fg: #FAF2E1;
+      --ink: #141412;
+      --border: color-mix(in srgb, var(--ink) 92%, transparent);
+      --font-display: "Space Grotesk", "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+      --frame-bg: color-mix(in srgb, var(--ink) 88%, var(--bg));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--frame-bg); color: var(--fg); font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    }
+
+    .t-hero    { font: 700 64px/1.06 var(--font-display); letter-spacing: -0.02em; }
+    .t-display { font: 700 44px/1.08 var(--font-display); letter-spacing: -0.02em; }
+    .t-h1      { font: 700 28px/1.16 var(--font-display); }
+    .t-h2      { font: 700 20px/1.24 var(--font-display); }
+    .t-h3      { font: 700 16px/1.32 var(--font-body); }
+    .t-body    { font: 400 14px/1.50 var(--font-body); }
+    .t-caption { font: 400 12px/1.36 var(--font-body); }
+    .t-mono    { font: 600 11px/1.24 var(--font-mono); letter-spacing: 0.08em; }
+    .num       { font-variant-numeric: tabular-nums; }
+
+    .slide {
+      width: 1280px; height: 720px;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 构图几何原语：满版深蓝天幕 + 巨型太阳圆盘 + 辐射射线 + 半色调网点（零方卡片网格） */
+    .poster-geo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .top-band {
+      position: relative;
+      z-index: 3;
+      padding: 36px 56px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stamp-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      background: var(--surface);
+      color: var(--surface-fg);
+      border: 2px solid var(--ink);
+      border-radius: 9999px;
+      font: 600 11px/1.2 var(--font-mono);
+      letter-spacing: 0.08em;
+    }
+
+    .center-stage {
+      position: relative;
+      z-index: 3;
+      padding: 0 56px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      align-items: center;
+      flex: 1;
+    }
+
+    .rosette-wrap {
+      justify-self: end;
+      align-self: center;
+      width: 184px;
+      height: 184px;
+      border-radius: 9999px;
+      background: var(--fg);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      margin-right: 16px;
+    }
+
+    /* 底部地平线色带：用满版芥末黄色带切分天地，彻底取代 3 个圆角小卡片 */
+    .horizon-band {
+      position: relative;
+      z-index: 3;
+      background: var(--surface);
+      color: var(--surface-fg);
+      border-top: 3px solid var(--ink);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1.35fr;
+    }
+    .h-cell {
+      padding: 20px 28px 22px;
+      border-right: 2px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .h-cell:last-child {
+      border-right: none;
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-canvas data-size="1280x720">
+    <!-- 构图几何层：巨型太阳圆盘 + 辐射射线 + 复古半色调网点 -->
+    <svg class="poster-geo" viewBox="0 0 1280 720" aria-hidden="true">
+      <defs>
+        <pattern id="riso-dots" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
+          <circle cx="7" cy="7" r="2.2" fill="color-mix(in srgb, var(--fg) 14%, transparent)" />
+        </pattern>
+      </defs>
+      <!-- 放射状极轻扇面 -->
+      <polygon points="940,360 540,0 740,0" fill="color-mix(in srgb, var(--fg) 6%, transparent)" />
+      <polygon points="940,360 1120,0 1280,0 1280,140" fill="color-mix(in srgb, var(--fg) 6%, transparent)" />
+      <polygon points="940,360 1280,380 1280,580" fill="color-mix(in srgb, var(--fg) 6%, transparent)" />
+      <polygon points="940,360 440,560 660,560" fill="color-mix(in srgb, var(--fg) 5%, transparent)" />
+
+      <!-- 巨型错位太阳圆盘（复古陶橘） -->
+      <circle cx="965" cy="335" r="295" fill="var(--accent)" />
+      <!-- 套色微错位圆环（Riso 孔版印记） -->
+      <circle cx="952" cy="348" r="295" fill="none" stroke="color-mix(in srgb, var(--surface) 75%, transparent)" stroke-width="3" stroke-dasharray="10 8" />
+      <!-- 半色调网点叠加在圆盘一角 -->
+      <circle cx="965" cy="335" r="295" fill="url(#riso-dots)" />
+      <!-- 几何山脊剪影切过圆盘底部 -->
+      <polygon points="620,565 815,390 960,485 1120,340 1280,470 1280,565" fill="color-mix(in srgb, var(--ink) 32%, var(--bg))" />
+    </svg>
+
+    <!-- 顶部报头 -->
+    <header class="top-band">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="stamp-pill">CAMPAIGN PITCH · NO.04</span>
+        <span class="t-mono" style="color:var(--muted-fg);">SUMMER POP-UP &amp; CO-BRANDING</span>
+      </div>
+      <span class="t-mono" style="color:var(--fg);">RISO POSTER GEOMETRY · 01 / 10</span>
+    </header>
+
+    <!-- 中段：巨型跨栏标题压入太阳圆盘边缘 + 倾斜徽章 -->
+    <main class="center-stage">
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <h1 class="t-hero">把门店变成<br />街头报刊亭</h1>
+        <p class="t-h2" style="color:var(--surface); max-width:560px; font-weight:700;">用三周城市快闪与限定孔版周边，引爆今夏新消费联名</p>
+        <p class="t-body" style="color:var(--muted-fg); max-width:520px;">打破常规商业提案的卡片网格：以满版深蓝天幕、巨型复古太阳圆盘与底部地平线色带撑起线下海报级第一眼记忆度。</p>
+      </div>
+
+      <div class="rosette-wrap">
+        <span class="t-mono" style="color:var(--accent);">LIMITED RUN</span>
+        <span class="t-display num" style="color:var(--ink);">21<span class="t-h2">天</span></span>
+        <span class="t-caption" style="color:var(--ink); font-weight:700;">全国 18 城同步</span>
+      </div>
+    </main>
+
+    <!-- 底部地平线满版色带（零方卡片） -->
+    <footer class="horizon-band">
+      <div class="h-cell">
+        <span class="t-mono" style="color:var(--surface-fg);">01 / TARGET REACH</span>
+        <div class="t-display num">3.4×</div>
+        <span class="t-caption" style="color:var(--surface-fg); font-weight:600;">社交自传播曝光预期</span>
+      </div>
+      <div class="h-cell">
+        <span class="t-mono" style="color:var(--surface-fg);">02 / CORE SKU</span>
+        <div class="t-display num">06<span class="t-h2"> 款</span></div>
+        <span class="t-caption" style="color:var(--surface-fg); font-weight:600;">孔版印刷限定联名杯袋</span>
+      </div>
+      <div class="h-cell">
+        <span class="t-mono" style="color:var(--surface-fg);">03 / POP-UP HUBS</span>
+        <div class="t-display num">18<span class="t-h2"> 城</span></div>
+        <span class="t-caption" style="color:var(--surface-fg); font-weight:600;">街角报刊亭快闪装置</span>
+      </div>
+      <div class="h-cell">
+        <span class="t-mono" style="color:var(--accent-fg);">ACTION CALL · 提案结论</span>
+        <div class="t-h2" style="margin-top:4px;">先造一个路人必须拍照的街头符号，再卖产品。</div>
+      </div>
+    </footer>
+  </section>
+</body>
+</html>

@@ -42,7 +42,7 @@ const extraCssPath = getArg('css');
 const onlyArg = getArg('only');
 
 if (!slidesDir || !outPath) {
-  console.error('用法: node scripts/build-deck.mjs --design=<apple|huawei|mckinsey|anthropic|linear|patagonia> --slides=<dir> --out=<out.html> [--title=...] [--manifest=...] [--css=...] [--only=p01,p03]');
+  console.error('用法: node scripts/build-deck.mjs --design=<apple|huawei|mckinsey|anthropic|linear|patagonia|song|riso> --slides=<dir> --out=<out.html> [--title=...] [--manifest=...] [--css=...] [--only=p01,p03]');
   process.exit(1);
 }
 
@@ -65,6 +65,8 @@ const STYLE_PADDING = {
   anthropic: '40px 56px 36px',
   linear:    '32px 44px 28px',
   patagonia: '36px 48px 32px',
+  song:      '48px 76px 36px',
+  riso:      '36px 56px 32px',
 };
 
 let designTokens = cssBlocks.join('\n\n');

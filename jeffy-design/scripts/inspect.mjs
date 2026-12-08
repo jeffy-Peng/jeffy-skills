@@ -2,7 +2,7 @@
 /**
  * jeffy-design 确定性体检器 v5（三路压测加固版）
  * 1. 静态源码：仅扫描 <style>、内联 style 与 SVG 颜色属性，严禁 :root 外裸色号；SVG 禁硬编码字体（豁免 var(--*) 与 inherit）；拦截废弃 data-notes
- * 2. 智能白名单：自动从 #jeffy-manifest.design 识别 6 套风格的合法字号白名单（--sizes 可显式覆盖），豁免 data-cover-scale 封面大字
+ * 2. 智能白名单：自动从 #jeffy-manifest.design 识别 8 套风格的合法字号白名单（--sizes 可显式覆盖），豁免 data-cover-scale 封面大字
  * 3. 浏览器实测：祖先链可见性递归过滤（根治隐藏页 SVG 白字 1.00:1 误报）/ 多层半透明底色合成 / 防 scale(<1) 与 SVG viewBox 隐性缩字
  *    / 对比度≥4.5:1 / 叶子文本碰撞 / 画布溢出与容器内吞字(INNER_CLIP) / 零裂图拉伸 / 禁左侧粗彩条
  * 4. 质量与结构审计（warnings，--strict 升级为 error）：MANIFEST_INCOMPLETE / LAYOUT_VOID / EMPTY_SPEAKER_NOTES（单页字数仅作为 telemetry 观测读数，不设硬上限）
@@ -22,6 +22,8 @@ const DESIGN_SIZES = {
   linear:    [11, 12, 14, 16, 20, 28, 44, 60],
   anthropic: [11, 12, 14, 16, 20, 28, 42, 60],
   patagonia: [11, 12, 14, 16, 20, 28, 44, 64],
+  song:      [11, 12, 14, 16, 20, 28, 44, 60],
+  riso:      [11, 12, 14, 16, 20, 28, 44, 64],
 };
 
 function detectPython() {
