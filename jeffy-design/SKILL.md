@@ -3,8 +3,8 @@ name: jeffy-design
 slug: jeffy-design
 displayName: Jeffy Design
 version: 2.0.0
-summary: 轻量级 AI 视觉设计系统：以“严控结果、放松手段”为原则，用 5 套品牌风格、14 类图表规范与确定性组装/体检/导出工具链，产出高水准汇报 PPT、高清海报与交互原型。
-description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清海报/信息图与可交互产品原型三大媒介，内置数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等 14 类）、架构图、泳道流程图与决策矩阵规范，提供 Apple / Huawei / McKinsey / Anthropic / Linear 五套生成语法风格、官方分块组装（build-deck.mjs）、确定性视觉体检与健康度仪表盘（inspect.mjs）及 PNG/PDF 矢量导出（export.mjs）。当用户要求制作 HTML 演示文稿、经营/战略汇报页、高清海报/长图、可交互产品原型或高颜值数据可视化时使用。不负责原生可编辑 .pptx 模板填充（交 ppt-master）或手绘 Excalidraw 草图。
+summary: 轻量级 AI 视觉设计系统：以“严控结果、放松手段”为原则，用 6 套品牌风格、14 类图表规范与确定性组装/体检/导出工具链，产出高水准汇报 PPT、高清海报与交互原型。
+description: 轻量级生成式视觉设计系统，覆盖 PPT 汇报、高清海报/信息图与可交互产品原型三大媒介，内置数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等 14 类）、架构图、泳道流程图与决策矩阵规范，提供 Apple / Huawei / McKinsey / Anthropic / Linear / Patagonia 六套生成语法风格、官方分块组装（build-deck.mjs）、确定性视觉体检与健康度仪表盘（inspect.mjs）及 PNG/PDF 矢量导出（export.mjs）。当用户要求制作 HTML 演示文稿、经营/战略汇报页、高清海报/长图、可交互产品原型或高颜值数据可视化时使用。不负责原生可编辑 .pptx 模板填充（交 ppt-master）或手绘 Excalidraw 草图。
 tags:
   - design-system
   - ppt
@@ -34,6 +34,7 @@ iconUrl: https://raw.githubusercontent.com/jeffy-Peng/jeffy-skills/main/jeffy-de
 2. **选风格（每个新主题必须重选并说明理由；只读 `DESIGN.md`，不读同目录 `preview.html`）**
    - 极简画廊风：`designs/apple/DESIGN.md` ｜ 华为工程胶片风：`designs/huawei/DESIGN.md`
    - 顶级咨询深蓝直角风：`designs/mckinsey/DESIGN.md` ｜ 暖纸编辑风：`designs/anthropic/DESIGN.md` ｜ 暗色精密科技风：`designs/linear/DESIGN.md`
+   - 户外山野纪实风（Patagonia / Arc'teryx）：`designs/patagonia/DESIGN.md`（适合户外/文旅/环保 ESG/地理科普，高比例搭配 `L-05` 实拍大片）
    - 新建自定义风格：按 `designs/_template.md` 新建 `designs/<style>/DESIGN.md`（单模式种子色、字阶与反直觉微规律），不混写深浅双模式
 3. **按页面内容按需加载 `patterns/`（只读命中的文件与卡片）**
    - **数据图表（14 张经典卡片）**：`patterns/charts.md`（柱/条/折线/柱折双轴/瀑布/桑基/堆叠/分组/环饼/漏斗/气泡四象限/哑铃坡度/热力队列/雷达）

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patagonia / Arc'teryx · 硬核山野纪实风 视觉预览卡</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;600;700&display=swap" />
+  <style>
+    :root {
+      --bg: #F4F1EA;             --fg: #141A17;
+      --surface: #EAE5D9;        --surface-fg: #141A17;
+      --muted-fg: #4B544E;
+      --accent: #A33D1E;         --accent-fg: #F4F1EA;
+      --border: color-mix(in srgb, var(--fg) 16%, transparent);
+      --ok: #1E603B;             --warn: #964B00;          --danger: #A61C1C;
+      --chart-1: #24523A;        --chart-2: #A33D1E;
+      --chart-3: #2C5675;        --chart-4: #8F5A14;       --chart-5: #4B544E;
+      --font-display: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+      --radius-sm: 2px;          --radius-md: 4px;         --radius-pill: 9999px;
+      --line-thin: 1px;          --line-strong: 2px;
+      --frame-bg: color-mix(in srgb, var(--fg) 12%, var(--bg));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--frame-bg); color: var(--fg); font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    }
+
+    .t-hero    { font: 700 64px/1.08 var(--font-display); letter-spacing: -0.02em; }
+    .t-display { font: 700 44px/1.12 var(--font-display); letter-spacing: -0.015em; }
+    .t-h1      { font: 700 28px/1.20 var(--font-display); }
+    .t-h2      { font: 700 20px/1.30 var(--font-display); }
+    .t-h3      { font: 600 16px/1.36 var(--font-body); }
+    .t-body    { font: 400 14px/1.50 var(--font-body); }
+    .t-caption { font: 400 12px/1.38 var(--font-body); color: var(--muted-fg); }
+    .t-mono    { font: 600 11px/1.30 var(--font-mono); letter-spacing: 0.08em; color: var(--muted-fg); }
+    .num       { font-variant-numeric: tabular-nums; }
+
+    .card {
+      width: 1280px; height: 720px;
+      background: var(--bg);
+      border: var(--line-thin) solid var(--border);
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      overflow: hidden;
+    }
+
+    /* 左侧：设计系统规格卡（砂岩纸 + 粗黑标尺 + 色板 + 字阶 + 装备铭牌） */
+    .spec-col {
+      padding: 32px 32px 28px;
+      border-right: var(--line-strong) solid var(--fg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+
+    .tag {
+      display: inline-flex; align-items: center;
+      padding: 4px 8px;
+      border: 1px solid var(--fg);
+      border-radius: var(--radius-sm);
+      font: 600 11px/1.2 var(--font-mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .tag-accent {
+      background: var(--accent); color: var(--accent-fg); border-color: var(--accent);
+    }
+    .tag-inv {
+      background: color-mix(in srgb, var(--fg) 76%, transparent);
+      color: var(--bg);
+      border-color: color-mix(in srgb, var(--bg) 36%, transparent);
+    }
+
+    .spec-sec {
+      border-top: var(--line-strong) solid var(--fg);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .swatch {
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .swatch-box {
+      height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .type-rows {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .type-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 右侧：真实户外摄影主导视觉样板（上：全出血雪山封面感；下：左图右文实测画报 + 装备参数） */
+    .visual-col {
+      display: grid;
+      grid-template-rows: 1.28fr 1fr;
+      overflow: hidden;
+    }
+
+    .hero-sample {
+      position: relative;
+      overflow: hidden;
+      background: var(--fg);
+      color: var(--bg);
+      border-bottom: var(--line-strong) solid var(--fg);
+    }
+    .hero-sample img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: 50% 18%;
+      filter: contrast(1.06) saturate(0.84);
+    }
+    .hero-scrim {
+      position: absolute; inset: 0;
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--fg) 86%, transparent) 0%,
+        color-mix(in srgb, var(--fg) 56%, transparent) 46%,
+        color-mix(in srgb, var(--fg) 14%, transparent) 82%,
+        transparent 100%
+      );
+    }
+    .hero-inner {
+      position: relative; z-index: 2;
+      height: 100%;
+      padding: 28px 36px 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .hero-sub {
+      color: color-mix(in srgb, var(--bg) 84%, transparent);
+    }
+
+    .lower-split {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .lower-photo {
+      position: relative;
+      overflow: hidden;
+      background: var(--fg);
+      border-right: var(--line-strong) solid var(--fg);
+    }
+    .lower-photo img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: 36% 42%;
+      filter: contrast(1.05) saturate(0.82);
+    }
+    .lower-photo-cap {
+      position: absolute; left: 12px; bottom: 12px; z-index: 2;
+    }
+
+    .lower-notes {
+      padding: 20px 28px 20px 28px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: var(--bg);
+    }
+    .metric-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .metric-item { display: flex; flex-direction: column; gap: 2px; }
+  </style>
+</head>
+<body>
+  <article class="card" data-canvas data-size="1280x720">
+    <!-- 左栏：DESIGN.md 核心基因一览 -->
+    <aside class="spec-col">
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="tag tag-accent">STYLE 06</span>
+          <span class="t-mono">OUTDOOR · EXPEDITION</span>
+        </div>
+        <h1 class="t-h1">Patagonia / Arc'teryx<br />硬核山野纪实风</h1>
+        <p class="t-body" style="color:var(--muted-fg);">全出血自然大片主导视觉，未漂白砂岩纸与岩壁深墨交替呼吸，靠等宽地理坐标铭牌与硬核实测参数建立可信度。</p>
+      </div>
+
+      <div class="spec-sec">
+        <span class="t-mono">01 / COLOR TOKENS · 零纯白</span>
+        <div class="swatches">
+          <div class="swatch">
+            <div class="swatch-box" style="background:var(--bg);"></div>
+            <span class="t-mono">#F4F1EA</span>
+            <span class="t-caption">砂岩纸</span>
+          </div>
+          <div class="swatch">
+            <div class="swatch-box" style="background:var(--surface);"></div>
+            <span class="t-mono">#EAE5D9</span>
+            <span class="t-caption">砾石块</span>
+          </div>
+          <div class="swatch">
+            <div class="swatch-box" style="background:var(--fg);"></div>
+            <span class="t-mono">#141A17</span>
+            <span class="t-caption">岩壁墨</span>
+          </div>
+          <div class="swatch">
+            <div class="swatch-box" style="background:var(--chart-1);"></div>
+            <span class="t-mono">#24523A</span>
+            <span class="t-caption">冷杉绿</span>
+          </div>
+          <div class="swatch">
+            <div class="swatch-box" style="background:var(--accent);"></div>
+            <span class="t-mono">#A33D1E</span>
+            <span class="t-caption">信号橙</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-sec">
+        <span class="t-mono">02 / TYPE &amp; GEAR SPEC</span>
+        <div class="type-rows">
+          <div class="type-row">
+            <span class="t-h2">硬核标题 Inter 700</span>
+            <span class="t-mono">64 / 44 / 28</span>
+          </div>
+          <div class="type-row">
+            <span class="t-body">克制直白实测正文 14px</span>
+            <span class="t-mono">LH 1.50</span>
+          </div>
+          <div class="type-row" style="border-bottom:none;">
+            <span class="t-mono" style="color:var(--fg);">50°56'S · 73°01'W · 3L GORE-TEX</span>
+            <span class="t-mono">+0.08EM</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border);">
+        <span class="t-mono">RADIUS 2–4PX · ZERO SHADOW</span>
+        <span class="t-mono" style="color:var(--chart-1);">L-05 PHOTO FIRST</span>
+      </div>
+    </aside>
+
+    <!-- 右栏：实拍大片效果直观样板 -->
+    <main class="visual-col">
+      <!-- 上半：全出血雪山岩壁封面样板（L-05 暗底压暗） -->
+      <section class="hero-sample">
+        <img src="assets/cover-paine-grande.jpg" alt="Paine Grande 雪山岩壁实拍" />
+        <div class="hero-scrim"></div>
+        <div class="hero-inner">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <span class="tag tag-accent">FIELD REPORT · 04</span>
+              <span class="t-mono hero-sub">50°56'S · 73°01'W · PAINE GRANDE</span>
+            </div>
+            <span class="tag tag-inv">ELEV 3,050M</span>
+          </div>
+
+          <div style="max-width:560px; display:flex; flex-direction:column; gap:12px;">
+            <div class="t-display">走进三千米雪线<br />只带经得起风暴的装备</div>
+            <p class="t-body hero-sub">全出血自然大片 + 单向深墨压暗：零卡片遮挡，把山体的压迫感与装备参数直接摆在观众面前。</p>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid color-mix(in srgb, var(--bg) 28%, transparent); padding-top:10px;">
+            <span class="t-mono hero-sub">FULL-BLEED PHOTO COVER · DIRECTIONAL SCRIM</span>
+            <span class="t-mono hero-sub">PHOTO: WIKIMEDIA COMMONS</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下半：L-05 左图右文实地画报样板 -->
+      <section class="lower-split">
+        <div class="lower-photo">
+          <img src="assets/split-tantalus-ridge.jpg" alt="Tantalus 雪脊攀登实拍" />
+          <span class="tag tag-inv lower-photo-cap">49°48'N · COAST MOUNTAINS</span>
+        </div>
+
+        <div class="lower-notes">
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <span class="t-mono" style="color:var(--accent);">L-05 SPLIT EDITORIAL · 左图右文实测页</span>
+            <h2 class="t-h2">高海拔暴风雪实测：接缝压胶与透气取舍</h2>
+            <p class="t-body" style="color:var(--muted-fg);">无边框实拍图与未漂白砂岩纸利落切齐；右侧用硬朗参数带 + 实测取舍直说限制，拒绝煽情文艺腔。</p>
+          </div>
+
+          <div class="metric-strip">
+            <div class="metric-item">
+              <span class="t-mono">WATERPROOF</span>
+              <span class="t-h2 num" style="color:var(--chart-1);">28,000<span class="t-caption"> mm</span></span>
+            </div>
+            <div class="metric-item">
+              <span class="t-mono">WEIGHT</span>
+              <span class="t-h2 num">365<span class="t-caption"> g</span></span>
+            </div>
+            <div class="metric-item">
+              <span class="t-mono">PEAK WIND</span>
+              <span class="t-h2 num" style="color:var(--accent);">7<span class="t-caption"> 级横风</span></span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid var(--border);">
+            <span class="t-caption">适用：户外品牌 / 文旅线路 / 环保 ESG / 地理科普</span>
+            <span class="t-mono" style="color:var(--chart-1);">100% RECYCLED NYLON</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </article>
+</body>
+</html>
