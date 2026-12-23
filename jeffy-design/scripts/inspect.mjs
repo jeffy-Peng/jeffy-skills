@@ -1,606 +1,1078 @@
 #!/usr/bin/env node
 /**
- * jeffy-design 确定性体检器 v5（三路压测加固版）
- * 1. 静态源码：仅扫描 <style>、内联 style 与 SVG 颜色属性，严禁 :root 外裸色号；SVG 禁硬编码字体（豁免 var(--*) 与 inherit）；拦截废弃 data-notes
- * 2. 智能白名单：自动从 #jeffy-manifest.design 识别 8 套风格的合法字号白名单（--sizes 可显式覆盖），豁免 data-cover-scale 封面大字
- * 3. 浏览器实测：祖先链可见性递归过滤（根治隐藏页 SVG 白字 1.00:1 误报）/ 多层半透明底色合成 / 防 scale(<1) 与 SVG viewBox 隐性缩字
- *    / 对比度≥4.5:1 / 叶子文本碰撞 / 画布溢出与容器内吞字(INNER_CLIP) / 零裂图拉伸 / 禁左侧粗彩条
- * 4. 质量与结构审计（warnings，--strict 升级为 error）：MANIFEST_INCOMPLETE / LAYOUT_VOID / EMPTY_SPEAKER_NOTES（单页字数仅作为 telemetry 观测读数，不设硬上限）
- * 5. 跨平台自愈：自动探测带 playwright 的 Python 解释器；国内环境 Google Fonts 4s 超时自动降级回落本地字体
- *
- * 用法：node scripts/inspect.mjs <input.html> [--sizes=...] [--shot=out.png] [--strict]
+ * Jeffy Design v3.0 — Browser-Native Visual & Contract Inspector (inspect.mjs)
+ * - Pure Node.js + playwright-core (auto-detects local Edge/Chrome) + --static-only fallback
+ * - SSOT YAML Frontmatter design loader (zero hardcoded DESIGN_SIZES)
+ * - 3-Tier Output: issues (hard errors, must be []), warnings (strict-upgradeable), telemetry (read-only)
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import {
+  assertNodeVersion,
+  attachStrictNetwork,
+  launchBrowser,
+  loadDesign,
+  parseCli,
+  toFileUrl,
+} from './lib/common.mjs';
 
-const DESIGN_SIZES = {
-  apple:     [11, 12, 14, 17, 20, 28, 44, 72],
-  huawei:    [11, 12, 14, 16, 20, 26, 40, 56],
-  mckinsey:  [11, 12, 14, 16, 20, 28, 44, 60],
-  linear:    [11, 12, 14, 16, 20, 28, 44, 60],
-  anthropic: [11, 12, 14, 16, 20, 28, 42, 60],
-  patagonia: [11, 12, 14, 16, 20, 28, 44, 64],
-  song:      [11, 12, 14, 16, 20, 28, 44, 60],
-  riso:      [11, 12, 14, 16, 20, 28, 44, 64],
+const CLI_SCHEMA = {
+  shot: { type: 'string' },
+  mode: { type: 'string' },
+  design: { type: 'string' },
+  'design-file': { type: 'string' },
+  sizes: { type: 'string' },
+  viewports: { type: 'string' },
+  offline: { type: 'boolean', default: false },
+  strict: { type: 'boolean', default: false },
+  'static-only': { type: 'boolean', default: false },
+  timeout: { type: 'number', default: 90, min: 15, max: 300 },
 };
 
-function detectPython() {
-  const candidates = process.platform === 'win32'
-    ? [['python', []], ['py', ['-3']], ['python3', []]]
-    : [['python3', []], ['python', []]];
-  for (const [cmd, prefix] of candidates) {
-    const r = spawnSync(cmd, [...prefix, '-c', 'import playwright'], { encoding: 'utf8' });
-    if (r.status === 0) return { cmd, prefix };
-  }
-  return { cmd: 'python', prefix: [] };
+const COLOR_PROPS = new Set([
+  'color', 'background', 'background-color', 'border', 'border-color',
+  'border-top', 'border-right', 'border-bottom', 'border-left',
+  'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+  'outline', 'outline-color', 'fill', 'stroke', 'stop-color', 'flood-color',
+  'text-decoration-color', 'accent-color', 'caret-color', 'box-shadow', 'text-shadow',
+]);
+
+const RAW_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\s*\(/i;
+
+function stripHtmlComments(html) {
+  return html.replace(/<!--[\s\S]*?-->/g, '');
 }
 
-const args = process.argv.slice(2);
-const htmlArg = args.find(a => !a.startsWith('--'));
-if (!htmlArg) {
-  console.error('用法: node scripts/inspect.mjs <input.html> [--sizes=11,12,14,...] [--shot=out.png] [--strict]');
-  process.exit(1);
-}
+/** Static-only raw color scanner: allows pure `--*` custom property blocks anywhere, flags raw colors in color props/attrs */
+function scanStaticHtml(rawHtml, modeOverride) {
+  const issues = [];
+  const warnings = [];
+  const cleanHtml = stripHtmlComments(rawHtml);
 
-const htmlPath = path.resolve(htmlArg);
-const sizesFlag = args.find(a => a.startsWith('--sizes='))?.split('=')[1];
-const shotArg = args.find(a => a.startsWith('--shot='))?.split('=')[1];
-const strictMode = args.includes('--strict');
-
-const raw = fs.readFileSync(htmlPath, 'utf8');
-const issues = [];
-const warnings = [];
-
-// 解析 #jeffy-manifest（用于自动推断风格字号白名单与结构完整性校验）
-let manifestObj = null;
-const manifestMatch = raw.match(/<script[^>]*id=["']jeffy-manifest["'][^>]*>([\s\S]*?)<\/script>/i);
-if (manifestMatch) {
-  try {
-    manifestObj = JSON.parse(manifestMatch[1].trim());
-  } catch (e) {
-    warnings.push({ code: 'MANIFEST_INVALID_JSON', message: `#jeffy-manifest JSON 解析失败: ${e.message}` });
-  }
-}
-
-const detectedDesign = (manifestObj?.design || '').toLowerCase();
-const allowedSizes = sizesFlag
-  ? sizesFlag.split(',').map(Number).filter(n => !Number.isNaN(n))
-  : (DESIGN_SIZES[detectedDesign] || DESIGN_SIZES.apple);
-
-const cleanHtml = raw
-  .replace(/<!--[\s\S]*?-->/g, '')
-  .replace(/<script[\s\S]*?<\/script>/gi, '');
-
-// 1. 精准裸色号扫描（剥离 :root 块，安全处理注释与括号）
-function stripRootBlocks(css) {
-  let out = '';
-  let i = 0;
-  while (i < css.length) {
-    const idx = css.indexOf(':root', i);
-    if (idx === -1) { out += css.slice(i); break; }
-    out += css.slice(i, idx);
-    const braceStart = css.indexOf('{', idx);
-    if (braceStart === -1) { out += css.slice(idx); break; }
-    let depth = 0, j = braceStart;
-    for (; j < css.length; j++) {
-      if (css[j] === '{') depth++;
-      else if (css[j] === '}') { depth--; if (depth === 0) { j++; break; } }
+  // 1. Parse #jeffy-manifest (after stripping HTML comments!)
+  let manifest = null;
+  const mm = cleanHtml.match(/<script\b[^>]*\bid\s*=\s*["']jeffy-manifest["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (mm) {
+    try {
+      const parsed = JSON.parse(mm[1].trim());
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) manifest = parsed;
+      else issues.push({ code: 'MANIFEST_INVALID_JSON', message: '#jeffy-manifest must be a JSON object' });
+    } catch (e) {
+      issues.push({ code: 'MANIFEST_INVALID_JSON', message: `#jeffy-manifest JSON parse error: ${e.message}` });
     }
-    i = j;
   }
-  return out;
-}
 
-const styleSources = [];
-const cleanNoMask = cleanHtml.replace(/<mask[\s\S]*?<\/mask>/gi, '');
-for (const m of cleanHtml.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
-  const css = stripRootBlocks(m[1].replace(/\/\*[\s\S]*?\*\//g, ''));
-  styleSources.push(css);
-}
-for (const m of cleanNoMask.matchAll(/\bstyle\s*=\s*["']([^"']+)["']/gi)) {
-  styleSources.push(m[1]);
-}
-for (const m of cleanNoMask.matchAll(/\b(?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*=\s*["']([^"']+)["']/gi)) {
-  styleSources.push(m[1]);
-}
-const colorText = styleSources.join('\n').replace(/url\s*\([^)]+\)/gi, '');
-const rawColors = [...new Set([...colorText.matchAll(/(#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch)\s*\([^)]+\))/gi)].map(m => m[1]))];
-if (rawColors.length > 0) {
-  issues.push({ code: 'RAW_COLOR', message: `:root 之外发现 ${rawColors.length} 处裸色号，须改用 var(--...) 或 color-mix()`, samples: rawColors.slice(0, 8) });
-}
+  // Detect mode cleanly: explicit --mode > manifest.mode > DOM heuristic
+  const hasSlides = /<section\b[^>]*\bclass\s*=\s*["'][^"']*\bslide\b/i.test(cleanHtml);
+  const mode = (modeOverride || manifest?.mode || (hasSlides ? 'ppt' : 'product')).toLowerCase();
+  const submode = (manifest?.submode || manifest?.subtype || (mode === 'product' ? 'workspace' : 'standard')).toLowerCase();
 
-// 2. SVG 硬编码字体（豁免 var(--*) 与 inherit）+ 废弃 data-notes 拦截
-const badSvgFonts = [];
-const isAllowedSvgFont = v => v.includes('var(--') || /^inherit$/i.test(v.trim());
-for (const svg of [...cleanHtml.matchAll(/<svg[\s\S]*?<\/svg>/gi)].map(m => m[0])) {
-  for (const m of svg.matchAll(/<(?:svg|g|text|tspan)[^>]*\bfont-family\s*=\s*["']([^"']+)["']/gi)) {
-    if (!isAllowedSvgFont(m[1])) badSvgFonts.push(m[1]);
+  if (!manifest) {
+    warnings.push({ code: 'MANIFEST_MISSING', message: 'Missing #jeffy-manifest JSON block' });
+  } else if (mode === 'ppt' && !manifest.clientClean) {
+    const missing = ['design'].filter(k => !manifest[k]);
+    if (missing.length) warnings.push({ code: 'MANIFEST_INCOMPLETE', message: `Missing manifest fields: ${missing.join(', ')}` });
   }
-  for (const m of svg.matchAll(/<(?:svg|g|text|tspan)[^>]*\bstyle\s*=\s*["'][^"']*font-family\s*:\s*([^;"']+)/gi)) {
-    if (!isAllowedSvgFont(m[1])) badSvgFonts.push(m[1].trim());
-  }
-}
-if (badSvgFonts.length > 0) {
-  issues.push({ code: 'SVG_RAW_FONT', message: 'SVG 元素发现硬编码字体名，须改用 var(--font-*) 或 inherit', samples: [...new Set(badSvgFonts)].slice(0, 5) });
-}
-if (/\bdata-notes\s*=/i.test(cleanHtml)) {
-  issues.push({ code: 'DEPRECATED_DATA_NOTES', message: '检测到已废弃的 data-notes 属性，请改用每页内部 <aside class="speaker-notes">' });
-}
 
-// 3. PPT Manifest 完整性检查
-const isPptHtml = /class=["'][^"']*\bslide\b/.test(cleanHtml);
-if (isPptHtml) {
-  const missing = [];
-  if (!manifestObj) missing.push('#jeffy-manifest');
-  else {
-    if (!manifestObj.coreQuestion || !String(manifestObj.coreQuestion).trim()) missing.push('coreQuestion');
-    if (!manifestObj.ask || !String(manifestObj.ask).trim()) missing.push('ask');
-    if (!Array.isArray(manifestObj.facts) || manifestObj.facts.length === 0) missing.push('facts');
-    if (!Array.isArray(manifestObj.pages) || manifestObj.pages.length === 0) missing.push('pages');
-  }
-  if (missing.length > 0) {
-    warnings.push({ code: 'MANIFEST_INCOMPLETE', message: `PPT 缺少关键元数据字段: ${missing.join(', ')}` });
-  }
-}
+  // 2. Static CSS raw color scan (pure `--*` declaration blocks allowed, `:root .card { color:#f00 }` caught!)
+  const rawColorHits = [];
+  const noScriptHtml = cleanHtml.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+  for (const sm of noScriptHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    const css = sm[1].replace(/\/\*[\s\S]*?\*\//g, '');
+    // Scan declaration blocks {...}
+    for (const bm of css.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+      const selector = bm[1].trim();
+      const body = bm[2];
+      const decls = body.split(';').map(s => s.trim()).filter(Boolean);
+      const isPureVarBlock = /^(?::root|\[data-theme[^\]]*\])$/.test(selector)
+        && decls.every(d => d.startsWith('--'));
+      if (isPureVarBlock) continue;
 
-// 4. 浏览器确定性实测
-const fileUrl = pathToFileURL(htmlPath).href;
-const pyProbe = `
-import json, os, re, sys
-from playwright.sync_api import sync_playwright
-
-url, sizes_json, shot, mode_json = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-allowed = json.loads(sizes_json)
-consumption_mode = json.loads(mode_json)
-
-CHECK_JS = """(allowedArr) => {
-  const allowed = new Set(allowedArr);
-  const badSizes = new Set(), scaled = [], svgScaled = [], lowContrast = [], collisions = [], fonts = new Set();
-  const brokenImages = [], distortedImages = [], safeZoneOverflows = [], innerClips = [], leftAccentBars = [];
-
-  function isVisible(el) {
-    let cur = el;
-    while (cur && cur.nodeType === 1) {
-      const cs = getComputedStyle(cur);
-      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
-      cur = cur.parentElement;
-    }
-    return true;
-  }
-  function parseRGB(str) {
-    if (!str) return null;
-    const m = str.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?/);
-    if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
-    const s = str.match(/color\\(srgb\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s*\\/\\s*([\\d.]+))?\\)/);
-    if (s) return [Math.round(+s[1]*255), Math.round(+s[2]*255), Math.round(+s[3]*255), s[4] === undefined ? 1 : +s[4]];
-    return null;
-  }
-  function lum([r, g, b]) {
-    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-  }
-  function blendRGB(fg, bg) {
-    const a = fg[3];
-    return [
-      Math.round(fg[0] * a + bg[0] * (1 - a)),
-      Math.round(fg[1] * a + bg[1] * (1 - a)),
-      Math.round(fg[2] * a + bg[2] * (1 - a)),
-      1
-    ];
-  }
-  function effectiveBg(el) {
-    // 收集祖先链背景色从外到内逐层合成，兼容 color-mix 半透明浅底
-    const layers = [];
-    let cur = el;
-    while (cur && cur.nodeType === 1) {
-      const c = parseRGB(getComputedStyle(cur).backgroundColor);
-      if (c && c[3] > 0.02) {
-        layers.push(c);
-        if (c[3] >= 0.99) break;
+      for (const decl of decls) {
+        const colon = decl.indexOf(':');
+        if (colon < 0) continue;
+        const prop = decl.slice(0, colon).trim().toLowerCase();
+        const val = decl.slice(colon + 1).trim();
+        if (prop.startsWith('--')) {
+          if (!/^(?::root|\[data-theme[^\]]*\])$/.test(selector) && RAW_COLOR_RE.test(val)) {
+            rawColorHits.push(`${selector} { ${prop}: ${val.slice(0, 32)} }`);
+          }
+          continue;
+        }
+        if (!COLOR_PROPS.has(prop)) continue;
+        // Strip quoted strings (e.g., url(...) or content)
+        const unquoted = val.replace(/(["'])(?:\\.|[^\\])*?\1/g, '');
+        if (RAW_COLOR_RE.test(unquoted)) {
+          rawColorHits.push(`${selector} { ${prop}: ${val.slice(0, 32)} }`);
+        }
       }
-      cur = cur.parentElement;
     }
-    let acc = [255, 255, 255, 1];
-    for (let i = layers.length - 1; i >= 0; i--) {
-      acc = blendRGB(layers[i], acc);
+  }
+
+  // Inline style & SVG fill/stroke attributes (excluding inside <mask> and <defs>)
+  const noMaskHtml = noScriptHtml.replace(/<mask\b[\s\S]*?<\/mask>/gi, '');
+  for (const m of noMaskHtml.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
+    for (const decl of m[2].split(';')) {
+      const colon = decl.indexOf(':');
+      if (colon < 0) continue;
+      const prop = decl.slice(0, colon).trim().toLowerCase();
+      const val = decl.slice(colon + 1).trim();
+      if (COLOR_PROPS.has(prop) && RAW_COLOR_RE.test(val)) {
+        rawColorHits.push(`style="${prop}:${val.slice(0, 28)}"`);
+      }
     }
-    const svg = el.closest('svg');
-    if (svg) {
-      const tr = el.getBoundingClientRect();
-      if (tr.width > 0 && tr.height > 0) {
-        const cx = tr.left + tr.width / 2, cy = tr.top + tr.height / 2;
-        for (const s of svg.querySelectorAll('rect, circle, ellipse, polygon, path')) {
-          if (s.closest('defs, mask')) continue;
-          if (!(el.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
-          const sr = s.getBoundingClientRect();
-          if (sr.width < 4 || sr.height < 4) continue;
-          if (cx >= sr.left && cx <= sr.right && cy >= sr.top && cy <= sr.bottom) {
-            const scs = getComputedStyle(s);
-            const fc = parseRGB(scs.fill);
-            if (!fc) continue;
-            const fo = parseFloat(scs.fillOpacity || '1') * parseFloat(scs.opacity || '1');
-            const alpha = fc[3] * (isNaN(fo) ? 1 : fo);
-            if (alpha > 0.02) acc = blendRGB([fc[0], fc[1], fc[2], alpha], acc);
+  }
+  for (const m of noMaskHtml.matchAll(/\b(fill|stroke|stop-color)\s*=\s*(?:(["'])([^"']+)\2|([^\s>]+))/gi)) {
+    const val = (m[3] || m[4] || '').trim();
+    if (RAW_COLOR_RE.test(val)) rawColorHits.push(`${m[1]}=${val}`);
+  }
+  if (rawColorHits.length) {
+    issues.push({
+      code: 'RAW_COLOR',
+      count: rawColorHits.length,
+      samples: rawColorHits.slice(0, 6),
+      fix: 'Replace hardcoded color values with var(--...) design tokens from :root',
+    });
+  }
+
+  // 3. Poster static-only enforcement (exempt application/json & official svg-helpers runtime)
+  if (mode === 'poster') {
+    const badScripts = [];
+    for (const m of cleanHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      const attrs = m[1] || '';
+      const body = (m[2] || '').trim();
+      if (/\btype\s*=\s*["']application\/json["']/i.test(attrs)) continue;
+      if (/\bdata-jeffy-runtime\s*=\s*["']svg-helpers["']/i.test(attrs)) continue;
+      if (body || /\bsrc\s*=/i.test(attrs)) badScripts.push(attrs.trim() || body.slice(0, 40));
+    }
+    const hasInlineEvent = /\bon(?:click|input|change|submit|mouseover|keydown)\s*=/i.test(noScriptHtml);
+    const hasFormInput = /<(?:input|select|textarea)\b/i.test(noScriptHtml);
+    if (badScripts.length || hasInlineEvent || hasFormInput) {
+      issues.push({
+        code: 'POSTER_DYNAMIC_CONTENT',
+        message: 'Poster must be 100% static (found executable <script>, inline event handler, or form input)',
+        samples: badScripts.slice(0, 3),
+        fix: 'Remove interactive scripts/inputs; keep only <script type="application/json" id="jeffy-manifest">',
+      });
+    }
+  }
+
+  return { manifest, mode, submode, issues, warnings };
+}
+
+/** Browser-side comprehensive audit function executed inside Chromium */
+function buildBrowserAuditFn() {
+  return ({ allowedSizes, coverScale, mode, submode, manifest }) => {
+    const issues = [];
+    const warnings = [];
+    const exemptions = [];
+
+    // 1x1 OffscreenCanvas color resolver (handles oklch, oklab, display-p3, color-mix accurately!)
+    const cvs = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
+    cvs.width = 1; cvs.height = 1;
+    const ctx = cvs.getContext('2d', { willReadFrequently: true });
+
+    function resolveColor(str) {
+      if (!str || str === 'none' || str === 'transparent') return [0, 0, 0, 0];
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0)';
+      ctx.fillStyle = str;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    }
+
+    function composite(fg, bg) {
+      const a = fg[3];
+      return [
+        fg[0] * a + bg[0] * (1 - a),
+        fg[1] * a + bg[1] * (1 - a),
+        fg[2] * a + bg[2] * (1 - a),
+        1,
+      ];
+    }
+
+    function relLum([r, g, b]) {
+      const f = c => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+
+    function cr(c1, c2) {
+      const l1 = relLum(c1), l2 = relLum(c2);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function isVisible(el) {
+      if (!el || !el.isConnected) return false;
+      let cur = el;
+      while (cur && cur.nodeType === 1) {
+        const cs = getComputedStyle(cur);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+        cur = cur.parentElement;
+      }
+      const r = el.getBoundingClientRect();
+      return r.width > 0.5 && r.height > 0.5;
+    }
+
+    function effectiveOpacity(el) {
+      let op = 1, cur = el;
+      while (cur && cur.nodeType === 1) {
+        op *= parseFloat(getComputedStyle(cur).opacity) || 1;
+        cur = cur.parentElement;
+      }
+      return op;
+    }
+
+    function shortLoc(el) {
+      const tag = (el.tagName || '').toLowerCase();
+      const cls = typeof el.className === 'string' && el.className.trim()
+        ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
+        : '';
+      const txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+      return `${tag}${cls}${txt ? ` "${txt}"` : ''}`;
+    }
+
+    function checkExempt(el, code) {
+      const attr = el.closest?.('[data-inspect-exempt]')?.getAttribute('data-inspect-exempt') || '';
+      if (!attr) return false;
+      const [rule, ...rest] = attr.split(':');
+      if (rule.trim() === code && !['RAW_COLOR', 'SCALE_CHEAT', 'BROKEN_IMAGE'].includes(code)) {
+        exemptions.push({ code, reason: rest.join(':').trim() || 'exempt', loc: shortLoc(el) });
+        return true;
+      }
+      return false;
+    }
+
+    // Visual background stack via native elementsFromPoint (accurately sees sibling .scrim & media!)
+    function getVisualBackground(el, rect) {
+      const cx = Math.min(window.innerWidth - 1, Math.max(0, rect.left + rect.width / 2));
+      const cy = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height / 2));
+      const stack = document.elementsFromPoint(cx, cy);
+      let hitMedia = false;
+      let hasScrim = false;
+      const layers = [];
+      let seenSelf = false;
+      // Only fall back to preceding SVG shape bbox check when the SVG has pointer-events:none (skipped by elementsFromPoint)
+      if (el.namespaceURI === 'http://www.w3.org/2000/svg') {
+        const svg = el.closest('svg');
+        if (svg && getComputedStyle(svg).pointerEvents === 'none') {
+          const allNodes = Array.from(svg.querySelectorAll('rect,circle,ellipse,polygon,path,text'));
+          const myIdx = allNodes.indexOf(el);
+          for (let i = myIdx - 1; i >= 0; i--) {
+            const sh = allNodes[i];
+            if (sh.tagName.toLowerCase() === 'text') continue;
+            const sr = sh.getBoundingClientRect();
+            if (cx >= sr.left && cx <= sr.right && cy >= sr.top && cy <= sr.bottom) {
+              const scs = getComputedStyle(sh);
+              const fillCol = resolveColor(scs.fill);
+              if (fillCol[3] > 0.01) {
+                fillCol[3] *= (parseFloat(scs.fillOpacity) || 1) * (parseFloat(scs.opacity) || 1);
+                layers.push(fillCol);
+                if (fillCol[3] >= 0.99) return { bg: fillCol, hitMedia: false, hasScrim: false };
+              }
+            }
+          }
+        }
+      }
+      for (const node of stack) {
+        if (node === el || el.contains(node)) {
+          seenSelf = true;
+          const ownBg = resolveColor(getComputedStyle(node).backgroundColor);
+          if (ownBg[3] > 0.01) {
+            ownBg[3] *= parseFloat(getComputedStyle(node).opacity) || 1;
+            layers.push(ownBg);
+            if (ownBg[3] >= 0.99) break;
+          }
+          continue;
+        }
+        if (!seenSelf && !node.contains(el)) continue;
+        const cs = getComputedStyle(node);
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'img' || tag === 'video' || tag === 'canvas' || (cs.backgroundImage && cs.backgroundImage !== 'none')) {
+          hitMedia = true;
+          if (/linear-gradient|radial-gradient/i.test(cs.backgroundImage) && /rgba?\(\s*(?:0|1[0-9]|2[0-9]|3[0-9])\s*,/i.test(cs.backgroundImage)) {
+            hasScrim = true;
+          }
+        }
+        let bg = resolveColor(cs.backgroundColor);
+        if (bg[3] <= 0.01 && node.namespaceURI === 'http://www.w3.org/2000/svg' && ['rect', 'circle', 'ellipse', 'polygon', 'path'].includes(tag)) {
+          const fillCol = resolveColor(cs.fill);
+          if (fillCol[3] > 0.01) {
+            fillCol[3] *= (parseFloat(cs.fillOpacity) || 1) * (parseFloat(cs.opacity) || 1);
+            bg = fillCol;
+          }
+        }
+        if (bg[3] > 0.01) {
+          bg[3] *= parseFloat(cs.opacity) || 1;
+          layers.push(bg);
+          if (bg[3] >= 0.52 && relLum(bg) < 0.08) hasScrim = true;
+          if (bg[3] >= 0.99) break;
+        }
+      }
+      let acc = [255, 255, 255, 1];
+      for (let i = layers.length - 1; i >= 0; i--) acc = composite(layers[i], acc);
+      return { bg: acc, hitMedia, hasScrim };
+    }
+
+    // 1. SCALE_CHEAT (covers transform, matrix3d w, standalone scale, zoom, nested, html/body)
+    const scaleCheats = [];
+    const scaleTargets = [document.documentElement, document.body, ...document.querySelectorAll('body *')];
+    for (const el of scaleTargets) {
+      if (el.closest?.('[data-print-hide], aside.speaker-notes')) continue;
+      if (el.matches?.('.deck-viewport > .stage-wrapper[data-jeffy-viewport-scale="1"]')) continue;
+      if (!isVisible(el)) continue;
+      const hasContent = (el.textContent || '').trim().length > 0 || el.querySelector('img, svg');
+      if (!hasContent) continue;
+
+      const cs = getComputedStyle(el);
+      const zoom = parseFloat(cs.zoom || '1');
+      if (Number.isFinite(zoom) && zoom < 0.95) {
+        scaleCheats.push(`${shortLoc(el)} (zoom:${zoom})`);
+        continue;
+      }
+      if (cs.scale && cs.scale !== 'none') {
+        const parts = cs.scale.split(/\s+/).map(parseFloat).filter(Number.isFinite);
+        if (parts.some(p => p < 0.95)) {
+          scaleCheats.push(`${shortLoc(el)} (scale:${cs.scale})`);
+          continue;
+        }
+      }
+      if (cs.transform && cs.transform !== 'none') {
+        const m2 = cs.transform.match(/^matrix\(([^)]+)\)$/);
+        const m3 = cs.transform.match(/^matrix3d\(([^)]+)\)$/);
+        let sx = 1, sy = 1;
+        if (m2) {
+          const n = m2[1].split(',').map(Number);
+          sx = Math.hypot(n[0], n[1]); sy = Math.hypot(n[2], n[3]);
+        } else if (m3) {
+          const n = m3[1].split(',').map(Number);
+          const w = Math.abs(n[15]) || 1;
+          sx = Math.hypot(n[0], n[1], n[2]) / w;
+          sy = Math.hypot(n[4], n[5], n[6]) / w;
+        }
+        if (sx < 0.95 || sy < 0.95) {
+          scaleCheats.push(`${shortLoc(el)} (transform:${sx.toFixed(2)}x${sy.toFixed(2)})`);
+        }
+      }
+    }
+    // Also check SVG viewBox passive shrink / overflow flags
+    for (const svg of document.querySelectorAll('svg')) {
+      if (svg.closest('[data-print-hide], aside.speaker-notes') || !isVisible(svg)) continue;
+      const ov = svg.getAttribute('data-viewbox-overflow');
+      if (ov) {
+        warnings.push({ code: 'SVG_OVERFLOW_RESCALE', loc: shortLoc(svg), ratio: ov, fix: 'Increase SVG container or simplify nodes instead of shrinking viewBox' });
+      }
+      const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] > 0) {
+        const r = svg.getBoundingClientRect();
+        const ratio = r.width / vb[2];
+        if (ratio < 0.72) {
+          for (const t of svg.querySelectorAll('text, tspan')) {
+            const fs = parseFloat(getComputedStyle(t).fontSize) * ratio;
+            if (fs < 9.5 && (t.textContent || '').trim()) {
+              scaleCheats.push(`${shortLoc(t)} (svg effective font ${fs.toFixed(1)}px)`);
+              break;
+            }
           }
         }
       }
     }
-    return acc;
-  }
-
-  // 1. 容器与元素级 scale(<1) 检测
-  for (const el of document.querySelectorAll('body *')) {
-    if (el.classList.contains('stage-wrapper') || el.closest('[data-print-hide]') || el.closest('aside.speaker-notes')) continue;
-    if (!isVisible(el)) continue;
-    const cs = getComputedStyle(el);
-    const tf = cs.transform;
-    if (!tf || tf === 'none') continue;
-    let sx = 1, sy = 1;
-    if (tf.startsWith('matrix(')) {
-      const n = tf.slice(7, -1).split(',').map(Number);
-      sx = Math.hypot(n[0], n[1]); sy = Math.hypot(n[2], n[3]);
-    } else if (tf.startsWith('matrix3d(')) {
-      const n = tf.slice(9, -1).split(',').map(Number);
-      sx = Math.hypot(n[0], n[1], n[2]); sy = Math.hypot(n[4], n[5], n[6]);
+    if (scaleCheats.length) {
+      issues.push({ code: 'SCALE_CHEAT', count: scaleCheats.length, samples: scaleCheats.slice(0, 5), fix: 'Remove scale/zoom shrinking; split content or simplify layout' });
     }
-    if (sx < 0.99 || sy < 0.99) scaled.push(el.tagName + ':' + Math.min(sx, sy).toFixed(2));
-  }
 
-  // 2. SVG viewBox 隐性缩字检测
-  for (const svg of document.querySelectorAll('svg')) {
-    if (svg.closest('[data-print-hide]') || svg.closest('aside.speaker-notes') || !isVisible(svg)) continue;
-    const vb = svg.viewBox && svg.viewBox.baseVal;
-    if (!vb || !vb.width || !vb.height) continue;
-    const r = svg.getBoundingClientRect();
-    if (r.width < 10 || r.height < 10) continue;
-    const ratio = Math.min(r.width / vb.width, r.height / vb.height);
-    if (ratio < 0.72) {
-      for (const t of svg.querySelectorAll('text')) {
-        const fs = parseFloat(getComputedStyle(t).fontSize || '12');
-        if (fs * ratio < 9.5) {
-          svgScaled.push((t.textContent || '').trim().slice(0, 12) + ' (等效' + (fs * ratio).toFixed(1) + 'px)');
-          break;
+    // 2. FONT SIZE WHITELIST, CONTRAST, AND TEXT COLLISION
+    const maxAllowed = Math.max(...allowedSizes);
+    const minAllowed = Math.min(...allowedSizes);
+    const offSizes = [];
+    const lowContrasts = [];
+    const mediaContrastWarns = [];
+    const textBoxes = [];
+    const canvases = Array.from(document.querySelectorAll('[data-canvas]'));
+    const canvasRect = canvases[0]?.getBoundingClientRect() || { width: window.innerWidth, height: window.innerHeight };
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let tn;
+    while ((tn = walker.nextNode())) {
+      const rawTxt = tn.nodeValue || '';
+      if (!rawTxt.trim()) continue;
+      const el = tn.parentElement;
+      if (!el || el.closest('[data-print-hide], aside.speaker-notes, script, style, title, desc')) continue;
+      if (!isVisible(el)) continue;
+      const cs = getComputedStyle(el);
+
+      // Font size whitelist
+      const fs = parseFloat(cs.fontSize);
+      const fsRound = Math.round(fs * 2) / 2;
+      const inList = allowedSizes.some(s => Math.abs(s - fs) <= 0.6);
+      if (!inList) {
+        // Bounded exemptions for cover titles / poster hero / mobile h1
+        const isCoverH1 = Boolean(el.closest('.slide:first-of-type h1, .slide:first-of-type .t-hero, [data-rhythm="anchor"] h1'));
+        const isCoverScale = Boolean(el.closest('[data-cover-scale], [data-poster-hero]'));
+        const txtLen = (el.textContent || '').trim().length;
+        const maxPosterHero = Math.min(maxAllowed * 2.5, Math.min(canvasRect.width, canvasRect.height) * 0.22);
+        const validCoverScale = isCoverScale && txtLen <= 28 && fs >= minAllowed && (
+          mode === 'poster' ? fs <= maxPosterHero : fs <= maxAllowed * (coverScale[1] || 1.75)
+        );
+        const validCoverH1 = isCoverH1 && fs >= maxAllowed * 0.75 && fs <= maxAllowed * (coverScale[1] || 1.75);
+        const validMobileH1 = window.innerWidth <= 480 && Math.abs(fs - 24) <= 1.5;
+        if (!validCoverScale && !validCoverH1 && !validMobileH1 && !checkExempt(el, 'OFF_SCALE_FONT_SIZE')) {
+          offSizes.push(`${shortLoc(el)} (${fsRound}px)`);
+        }
+      }
+
+      // Line rects via getClientRects (eliminates wrapped inline false positives!)
+      const range = document.createRange();
+      range.selectNodeContents(tn);
+      const isSvgText = el.namespaceURI === 'http://www.w3.org/2000/svg';
+      const rects = isSvgText ? [el.getBoundingClientRect()] : Array.from(range.getClientRects());
+      const validRects = rects.filter(r => r.width > 1 && r.height > 1);
+      if (!validRects.length) continue;
+
+      // Contrast check (WCAG 2.1: 3:1 large text, 4.5:1 normal; exempt native :disabled)
+      const isDisabled = el.matches?.(':disabled') || Boolean(el.closest?.('button:disabled,input:disabled,select:disabled,textarea:disabled'));
+      const isWatermark = el.hasAttribute('data-watermark') || Boolean(el.closest('[data-watermark]'));
+      if (!isDisabled && !isWatermark && !checkExempt(el, 'LOW_CONTRAST')) {
+        const fgRaw = resolveColor(isSvgText ? (cs.fill || cs.color) : cs.color);
+        const effOp = effectiveOpacity(el);
+        fgRaw[3] *= effOp;
+        if (fgRaw[3] > 0.05) {
+          const { bg, hitMedia, hasScrim } = getVisualBackground(el, validRects[0]);
+          const fgComp = composite(fgRaw, bg);
+          const ratio = cr(fgComp, bg);
+          const weight = parseInt(cs.fontWeight, 10) || 400;
+          const isLarge = fs >= 24 || (fs >= 18.67 && weight >= 700);
+          const minCr = isLarge ? 3.0 : 4.5;
+          if (hitMedia && !hasScrim) {
+            if (ratio < minCr) mediaContrastWarns.push(`${shortLoc(el)} (over media, verify visually)`);
+          } else if (hitMedia && hasScrim) {
+            // Scrim-protected text over media: verify foreground is light/high-contrast against dark scrim
+            const scrimCr = cr(fgRaw, [20, 24, 26, 1]);
+            if (scrimCr < minCr) lowContrasts.push(`${shortLoc(el)} (${scrimCr.toFixed(2)}:1 on scrim)`);
+          } else if (ratio < minCr) {
+            lowContrasts.push(`${shortLoc(el)} (${ratio.toFixed(2)}:1 < ${minCr}:1)`);
+          }
+        }
+      }
+
+      // Collect boxes for collision check (skip valid subtle watermarks & rotated axis labels)
+      const validWatermark = isWatermark && cs.pointerEvents === 'none' && effectiveOpacity(el) <= 0.16;
+      const isRotated = cs.transform && cs.transform !== 'none' && !/^matrix\(1,\s*0,\s*0,\s*1,/.test(cs.transform);
+      if (!validWatermark && !isRotated) {
+        const isSupSub = el.tagName === 'SUP' || el.tagName === 'SUB';
+        for (const r of validRects) {
+          textBoxes.push({ el, r, isSvg: isSvgText, isSupSub });
         }
       }
     }
-  }
 
-  // 3. [data-canvas] 溢出 + 卡片容器内部 overflow:hidden 吞字检测
-  for (const cv of document.querySelectorAll('[data-canvas]')) {
-    if (!isVisible(cv)) continue;
-    if (cv.scrollWidth > cv.clientWidth + 2 || cv.scrollHeight > cv.clientHeight + 2) {
-      safeZoneOverflows.push('canvas scroll overflow ' + cv.scrollWidth + 'x' + cv.scrollHeight + ' > ' + cv.clientWidth + 'x' + cv.clientHeight);
+    if (offSizes.length) {
+      issues.push({ code: 'OFF_SCALE_FONT_SIZE', count: offSizes.length, allowed: allowedSizes, samples: offSizes.slice(0, 6), fix: 'Use .t-* typography classes from the selected DESIGN.md' });
     }
-    const cr = cv.getBoundingClientRect();
-    for (const child of cv.querySelectorAll('img, svg, p, h1, h2, h3, h4, table, ul, li')) {
-      if (child.closest('[data-print-hide]') || child.closest('aside.speaker-notes') || !isVisible(child)) continue;
-      const r = child.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) continue;
-      if (r.left < cr.left - 1 || r.top < cr.top - 1 || r.right > cr.right + 1 || r.bottom > cr.bottom + 1) {
-        safeZoneOverflows.push(child.tagName + ' 越出画布边界');
-        break;
+    if (lowContrasts.length) {
+      issues.push({ code: 'LOW_CONTRAST', count: lowContrasts.length, samples: lowContrasts.slice(0, 6), fix: 'Use high-contrast paired tokens (--fg on --bg, --on-scrim on --scrim-dark)' });
+    }
+    if (mediaContrastWarns.length) {
+      warnings.push({ code: 'CONTRAST_OVER_MEDIA', count: mediaContrastWarns.length, samples: mediaContrastWarns.slice(0, 4) });
+    }
+
+    // Text collision with native elementsFromPoint opaque stacking-context filter (zero Modal false positives!)
+    const collisions = [];
+    for (let i = 0; i < textBoxes.length && collisions.length < 10; i++) {
+      const a = textBoxes[i];
+      for (let j = i + 1; j < textBoxes.length; j++) {
+        const b = textBoxes[j];
+        if (a.el === b.el) continue;
+        if (a.isSvg !== b.isSvg && (a.el.contains(b.el) || b.el.contains(a.el))) continue;
+        const ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        const minH = Math.min(a.r.height, b.r.height);
+        const minOy = (a.isSupSub || b.isSupSub) ? minH * 0.45 : Math.max(3, minH * 0.22);
+        if (ox > 3 && oy > minOy) {
+          // Verify both are NOT separated by an opaque layer (e.g., Modal/Drawer backdrop)
+          const mx = (Math.max(a.r.left, b.r.left) + Math.min(a.r.right, b.r.right)) / 2;
+          const my = (Math.max(a.r.top, b.r.top) + Math.min(a.r.bottom, b.r.bottom)) / 2;
+          const stack = document.elementsFromPoint(mx, my);
+          let idxA = stack.findIndex(n => n === a.el || a.el.contains(n));
+          let idxB = stack.findIndex(n => n === b.el || b.el.contains(n));
+          let separatedByOpaque = false;
+          if (idxA >= 0 && idxB >= 0 && Math.abs(idxA - idxB) > 1) {
+            const lo = Math.min(idxA, idxB), hi = Math.max(idxA, idxB);
+            for (let k = lo + 1; k < hi; k++) {
+              const bg = resolveColor(getComputedStyle(stack[k]).backgroundColor);
+              if (bg[3] >= 0.85) { separatedByOpaque = true; break; }
+            }
+          }
+          if (!separatedByOpaque && !checkExempt(a.el, 'TEXT_COLLISION')) {
+            collisions.push(`${shortLoc(a.el)} <-> ${shortLoc(b.el)}`);
+          }
+        }
       }
     }
-    for (const box of cv.querySelectorAll('div, section, article, td, th')) {
-      if (box === cv || box.closest('[data-print-hide]') || box.closest('aside.speaker-notes') || !isVisible(box)) continue;
-      const bcs = getComputedStyle(box);
-      if ((bcs.overflowY === 'hidden' || bcs.overflowY === 'clip') && box.clientHeight > 20 && box.scrollHeight > box.clientHeight + 4) {
-        const txt = (box.textContent || '').trim().slice(0, 14);
-        if (txt) innerClips.push(txt + ' (' + box.scrollHeight + '>' + box.clientHeight + ')');
+    if (collisions.length) {
+      issues.push({ code: 'TEXT_COLLISION', count: collisions.length, samples: collisions.slice(0, 5), fix: 'Increase spacing, wrap long labels, or remove absolute overlap' });
+    }
+
+    // 3. SAFE_ZONE_OVERFLOW & INNER_CLIP (works for PPT, Poster AND Product!)
+    const overflows = [];
+    const innerClips = [];
+    const isStaticMode = mode === 'ppt' || mode === 'poster';
+
+    for (const c of canvases) {
+      if (!isVisible(c)) continue;
+      const crRect = c.getBoundingClientRect();
+      // Poster data-size check (+/- 2px tolerance)
+      if (mode === 'poster') {
+        const ds = c.getAttribute('data-size') || '';
+        const mf = ds.match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+        const ma = ds.match(/^(\d+)\s*[x×]\s*auto$/i);
+        if (mf && (Math.abs(crRect.width - Number(mf[1])) > 2 || Math.abs(crRect.height - Number(mf[2])) > 2)) {
+          issues.push({ code: 'POSTER_SIZE_MISMATCH', message: `data-size="${ds}" but rendered ${Math.round(crRect.width)}x${Math.round(crRect.height)}` });
+        } else if (ma && (Math.abs(crRect.width - Number(ma[1])) > 2 || crRect.height < 400)) {
+          issues.push({ code: 'POSTER_SIZE_MISMATCH', message: `data-size="${ds}" but rendered ${Math.round(crRect.width)}x${Math.round(crRect.height)}` });
+        }
+      }
+      for (const el of c.querySelectorAll('h1,h2,h3,h4,p,li,table,img,svg,div,span,a,button')) {
+        if (el.closest('[data-print-hide], aside.speaker-notes, [data-full-bleed]') || !isVisible(el)) continue;
+        if ((el.tagName === 'DIV' || el.tagName === 'SPAN') && el.children.length > 0 && !(el.textContent || '').trim()) continue;
+        const r = el.getBoundingClientRect();
+        const inset = mode === 'poster' && !el.closest('svg') && ['H1', 'H2', 'H3', 'P'].includes(el.tagName) ? 16 : -2;
+        if (r.left < crRect.left + inset || r.right > crRect.right - inset || r.top < crRect.top + inset || r.bottom > crRect.bottom - inset) {
+          if (!checkExempt(el, 'SAFE_ZONE_OVERFLOW')) {
+            overflows.push(shortLoc(el));
+            if (overflows.length >= 6) break;
+          }
+        }
       }
     }
-  }
-
-  // 4. 零裂图与零拉伸检测
-  for (const img of document.querySelectorAll('img')) {
-    if (img.closest('[data-print-hide]') || img.closest('aside.speaker-notes') || !isVisible(img)) continue;
-    const cs = getComputedStyle(img);
-    if (!img.complete || img.naturalWidth === 0) {
-      brokenImages.push(img.getAttribute('src') || '(no src)');
-      continue;
+    if (!canvases.length && document.documentElement.scrollWidth > window.innerWidth + 2) {
+      overflows.push(`documentElement scrollWidth=${document.documentElement.scrollWidth} > viewport=${window.innerWidth}`);
     }
-    const r = img.getBoundingClientRect();
-    if (r.width > 4 && r.height > 4 && cs.objectFit !== 'contain' && cs.objectFit !== 'scale-down' && cs.objectFit !== 'cover') {
-      const natRatio = img.naturalWidth / img.naturalHeight;
-      const renRatio = r.width / r.height;
-      if (Math.abs(natRatio - renRatio) / natRatio > 0.04) {
-        distortedImages.push((img.getAttribute('alt') || img.getAttribute('src') || 'img').slice(0, 24));
+    if (overflows.length) {
+      issues.push({ code: 'SAFE_ZONE_OVERFLOW', count: overflows.length, samples: overflows.slice(0, 5), fix: 'Keep content inside canvas safe zone without overflowing edges' });
+    }
+
+    // INNER_CLIP across ALL text-bearing containers (both X and Y, including Product!)
+    for (const el of document.querySelectorAll('div,section,article,main,p,li,td,th,h1,h2,h3,h4,span')) {
+      if (el.closest('[data-print-hide], aside.speaker-notes, [data-scroll-x]') || !isVisible(el)) continue;
+      if (!(el.textContent || '').trim()) continue;
+      const cs = getComputedStyle(el);
+      const clipY = cs.overflowY === 'hidden' || cs.overflowY === 'clip' || (isStaticMode && (cs.overflowY === 'auto' || cs.overflowY === 'scroll'));
+      const clipX = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || (isStaticMode && (cs.overflowX === 'auto' || cs.overflowX === 'scroll'));
+      const isIntentionalEllipsis = mode === 'product' && cs.textOverflow === 'ellipsis' && cs.whiteSpace === 'nowrap';
+      if (clipY && el.clientHeight > 12 && el.scrollHeight > el.clientHeight + 4) {
+        if (!checkExempt(el, 'INNER_CLIP')) innerClips.push(`${shortLoc(el)} (Y ${el.scrollHeight}>${el.clientHeight})`);
+      } else if (clipX && !isIntentionalEllipsis && el.clientWidth > 16 && el.scrollWidth > el.clientWidth + 4) {
+        if (!checkExempt(el, 'INNER_CLIP')) innerClips.push(`${shortLoc(el)} (X ${el.scrollWidth}>${el.clientWidth})`);
+      }
+      if (innerClips.length >= 6) break;
+    }
+    if (innerClips.length) {
+      issues.push({ code: 'INNER_CLIP', count: innerClips.length, samples: innerClips.slice(0, 5), fix: 'Shorten text, widen container, or remove clipping overflow' });
+    }
+
+    // 4. LEFT_ACCENT_BAR (border-left, inset box-shadow, ::before tall narrow bar; Product exempts <nav>/[aria-current])
+    const leftBars = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.closest('[data-print-hide], aside.speaker-notes, svg') || !isVisible(el)) continue;
+      if (mode === 'product' && el.closest('nav,[role="tablist"],[aria-current]')) continue;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const bl = parseFloat(cs.borderLeftWidth) || 0;
+      const br = parseFloat(cs.borderRightWidth) || 0;
+      const bt = parseFloat(cs.borderTopWidth) || 0;
+      const blCol = resolveColor(cs.borderLeftColor);
+      // Exclude CSS triangles (0x0 content box) & transparent borders
+      if (bl >= 2.5 && blCol[3] > 0.1 && r.height >= 24 && (bl > br + 0.5 || bl > bt + 0.5)) {
+        leftBars.push(`${shortLoc(el)} (border-left ${bl}px)`);
+        continue;
+      }
+      if (/\binset\b/i.test(cs.boxShadow || '') && /\b([3-9]|\d{2,})px\s+0px\s+0px/i.test(cs.boxShadow || '')) {
+        leftBars.push(`${shortLoc(el)} (inset box-shadow bar)`);
+        continue;
+      }
+      const bef = getComputedStyle(el, '::before');
+      if (bef.content && bef.content !== 'none' && bef.position === 'absolute') {
+        const bw = parseFloat(bef.width) || 0, bh = parseFloat(bef.height) || 0;
+        const bbg = resolveColor(bef.backgroundColor);
+        if (bw >= 2.5 && bw <= 8 && bh >= 24 && bh / bw >= 4 && bbg[3] > 0.2 && (parseFloat(bef.left) || 0) <= 2) {
+          leftBars.push(`${shortLoc(el)} (::before left bar)`);
+        }
       }
     }
-  }
+    if (leftBars.length) {
+      issues.push({ code: 'LEFT_ACCENT_BAR', count: leftBars.length, samples: leftBars.slice(0, 5), fix: 'Remove left accent bar; use typography, spacing, or top hairline instead' });
+    }
 
-  // 5. 叶子文本字号、对比度与跨元素碰撞检测（仅扫描真正可见节点）
-  const rects = [];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let node;
-  while ((node = walk.nextNode())) {
-    const txt = (node.nodeValue || '').trim();
-    if (!txt) continue;
-    const el = node.parentElement;
-    if (!el || el.closest('[data-print-hide]') || el.closest('aside.speaker-notes') || !isVisible(el)) continue;
+    // 5. BROKEN_IMAGE / STRETCHED_IMAGE / IMAGE_OVER_CROP (covers <img>, SVG <image>)
+    const brokenImgs = [], stretchedImgs = [], overCrops = [];
+    for (const img of document.querySelectorAll('img')) {
+      if (img.closest('[data-print-hide], aside.speaker-notes') || !isVisible(img)) continue;
+      if (!img.complete || img.naturalWidth === 0) {
+        brokenImgs.push(img.getAttribute('src') || shortLoc(img));
+        continue;
+      }
+      const r = img.getBoundingClientRect();
+      const natRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+      const renRatio = r.width / Math.max(1, r.height);
+      const diff = Math.max(natRatio / renRatio, renRatio / natRatio);
+      const fit = getComputedStyle(img).objectFit;
+      if (fit === 'cover') {
+        if (diff > 2.2) overCrops.push(`${shortLoc(img)} (crop ratio ${diff.toFixed(1)}x)`);
+      } else if (diff > 1.08) {
+        stretchedImgs.push(`${shortLoc(img)} (ratio ${diff.toFixed(2)}x)`);
+      }
+    }
+    for (const si of document.querySelectorAll('svg image')) {
+      if (si.closest('[data-print-hide], aside.speaker-notes') || !isVisible(si)) continue;
+      const r = si.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) brokenImgs.push(si.getAttribute('href') || '<svg image>');
+    }
+    if (brokenImgs.length) issues.push({ code: 'BROKEN_IMAGE', count: brokenImgs.length, samples: brokenImgs.slice(0, 5), fix: 'Fix image path, inline locally, or use deterministic SVG fallback' });
+    if (stretchedImgs.length) issues.push({ code: 'STRETCHED_IMAGE', count: stretchedImgs.length, samples: stretchedImgs.slice(0, 5), fix: 'Set object-fit: cover or match container aspect ratio' });
+    if (overCrops.length) warnings.push({ code: 'IMAGE_OVER_CROP', count: overCrops.length, samples: overCrops.slice(0, 4) });
 
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    const r = range.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) continue;
-
-    const cs = getComputedStyle(el);
-    const fs = Math.round(parseFloat(cs.fontSize) * 10) / 10;
-    const maxAllowed = Math.max(...allowedArr);
-    const inCoverH1 = Boolean(el.closest('.slide:first-of-type h1')) && fs >= maxAllowed && fs <= maxAllowed * 1.75;
-    const isCoverScale = Boolean(el.closest('[data-cover-scale]')) || inCoverH1;
-    if (!isCoverScale && !allowed.has(fs)) badSizes.add(fs + 'px (' + txt.slice(0, 12) + ')');
-    fonts.add(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim());
-
-    const rawFg = parseRGB(el.closest('svg') ? (cs.fill || cs.color) : cs.color);
-    const bg = effectiveBg(el);
-    if (rawFg && bg) {
-      const elOp = parseFloat(cs.opacity || '1');
-      const alpha = rawFg[3] * (isNaN(elOp) ? 1 : elOp);
-      if (alpha > 0.02) {
-        const fg = alpha < 0.99 ? blendRGB([rawFg[0], rawFg[1], rawFg[2], alpha], bg) : rawFg;
-        const L1 = Math.max(lum(fg), lum(bg)), L2 = Math.min(lum(fg), lum(bg));
-        const ratio = (L1 + 0.05) / (L2 + 0.05);
-        if (ratio < 4.5) lowContrast.push(txt.slice(0, 10) + ' (' + ratio.toFixed(2) + ':1 < 4.5)');
+    // 6. Poster running animations check
+    if (mode === 'poster' && typeof document.getAnimations === 'function') {
+      const running = document.getAnimations().filter(a => a.playState === 'running');
+      if (running.length) {
+        issues.push({ code: 'POSTER_DYNAMIC_CONTENT', message: `Poster has ${running.length} running CSS/Web animation(s)` });
       }
     }
 
-    if (r.width > 2 && r.height > 2) rects.push({ el, txt: txt.slice(0, 10), r });
-  }
-
-  for (let i = 0; i < rects.length; i++) {
-    for (let j = i + 1; j < rects.length; j++) {
-      const a = rects[i], b = rects[j];
-      if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
-      const ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
-      const oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-      if (ox > 3 && oy > 3) collisions.push(a.txt + ' <> ' + b.txt);
+    // 7. Mobile touch target check (ONLY on mobile viewport <= 480px, as warning!)
+    if (mode === 'product' && window.innerWidth <= 480) {
+      const smallBtns = [];
+      for (const b of document.querySelectorAll('button, [role="button"], input[type="submit"]')) {
+        if (b.closest('[data-print-hide]') || !isVisible(b)) continue;
+        const r = b.getBoundingClientRect();
+        if (r.width < 44 || r.height < 44) smallBtns.push(`${shortLoc(b)} (${Math.round(r.width)}x${Math.round(r.height)})`);
+      }
+      if (smallBtns.length) warnings.push({ code: 'MOBILE_TOUCH_TARGET', count: smallBtns.length, samples: smallBtns.slice(0, 5) });
     }
-  }
 
-  // 6. 左侧粗彩条硬拦截
-  for (const el of document.querySelectorAll('body *')) {
-    if (el.closest('svg') || el.closest('[data-print-hide]') || el.closest('aside.speaker-notes') || !isVisible(el)) continue;
-    const cs = getComputedStyle(el);
-    const bl = parseFloat(cs.borderLeftWidth || '0');
-    const br = parseFloat(cs.borderRightWidth || '0');
-    const bt = parseFloat(cs.borderTopWidth || '0');
-    if (bl >= 2.5 && cs.borderLeftStyle !== 'none' && (bl > br + 0.5 || bl > bt + 0.5)) {
-      leftAccentBars.push(el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).trim().split(/\\s+/)[0] : '') + ' (border-left:' + bl + 'px)');
+    // 8. Placeholder QR warning
+    const qrPlaceholders = document.querySelectorAll('[data-placeholder="qr"]');
+    if (qrPlaceholders.length) {
+      warnings.push({ code: 'UNREPLACED_PLACEHOLDER', count: qrPlaceholders.length, message: 'Contains unreplaced QR placeholder(s)' });
     }
-  }
 
-  const overflowX = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
-  return {
-    badSizes: [...badSizes], scaled: scaled.slice(0, 6), svgScaled: svgScaled.slice(0, 6),
-    lowContrast: lowContrast.slice(0, 6), collisions: collisions.slice(0, 6),
-    brokenImages, distortedImages, safeZoneOverflows: safeZoneOverflows.slice(0, 6),
-    innerClips: innerClips.slice(0, 6), leftAccentBars: leftAccentBars.slice(0, 6),
-    fonts: [...fonts], overflowX
+    // 9. Terminology avoid warning
+    const avoidList = manifest?.terminology?.avoid;
+    if (Array.isArray(avoidList) && avoidList.length) {
+      const fullTxt = document.body.innerText || '';
+      const avoidHits = [];
+      for (const term of avoidList) {
+        if (!term) continue;
+        const isAscii = /^[a-zA-Z0-9 _-]+$/.test(term);
+        const re = isAscii ? new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i') : new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        if (re.test(fullTxt)) avoidHits.push(term);
+      }
+      if (avoidHits.length) warnings.push({ code: 'TERMINOLOGY_AVOID', terms: avoidHits });
+    }
+
+    return { issues, warnings, exemptions };
   };
-}"""
+}
 
-QUALITY_JS = """(mode) => {
-  const layoutVoids = [], emptyNotes = [], perSlide = [];
-  const slides = [...document.querySelectorAll('.slide[data-canvas]')];
-  let totalChars = 0, totalSvgs = 0, maxChars = 0, maxCharsPage = '';
-  slides.forEach((sl, idx) => {
-    const pLabel = 'P' + (idx + 1);
-    const clone = sl.cloneNode(true);
-    clone.querySelectorAll('aside.speaker-notes, [data-print-hide], style, script').forEach(n => n.remove());
-    const chars = (clone.textContent || '').replace(/\\s+/g, '').length;
-    totalChars += chars;
-    if (chars > maxChars) { maxChars = chars; maxCharsPage = pLabel; }
-    const noteEl = sl.querySelector('aside.speaker-notes');
-    const noteChars = noteEl ? (noteEl.textContent || '').replace(/\\s+/g, '').length : 0;
-    if (mode !== 'read-ahead' && noteChars === 0) {
-      emptyNotes.push(pLabel);
-    }
-    const svgCount = sl.querySelectorAll('svg').length;
-    totalSvgs += svgCount;
-    let voidH = null;
-    if (idx > 0) {
-      const body = sl.querySelector('.slide-body') || sl;
-      const br = body.getBoundingClientRect();
-      let maxBottom = br.top;
+/** Collect PPT telemetry + anti-Reward-Hacking checks (breathing abuse, conceptual tier check, data-fact consistency) */
+function buildPptTelemetryFn() {
+  return (manifest) => {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const warnings = [];
+    const perSlide = [];
+    let breathingCount = 0, maxConsecBreathing = 0, curConsecBreathing = 0;
+    let totalNoteChars = 0, totalOverlapSum = 0, notesWithText = 0;
+    const factMap = new Map();
+    let totalNumericAssertions = 0;
+
+    slides.forEach((s, idx) => {
+      const rhythm = s.getAttribute('data-rhythm') || (idx === 0 ? 'anchor' : 'dense');
+      if (rhythm === 'breathing') {
+        breathingCount++;
+        curConsecBreathing++;
+        if (curConsecBreathing > maxConsecBreathing) maxConsecBreathing = curConsecBreathing;
+      } else {
+        curConsecBreathing = 0;
+      }
+
+      // Weighted CJK + EN word count (visible content excluding notes & print-hide)
+      const clone = s.cloneNode(true);
+      clone.querySelectorAll('aside.speaker-notes,[data-print-hide],script,style').forEach(n => n.remove());
+      const rawText = (clone.textContent || '').trim();
+      const cjkCount = (rawText.match(/[\u4e00-\u9fff]/g) || []).length;
+      const enWords = (rawText.replace(/[\u4e00-\u9fff]/g, ' ').match(/[a-zA-Z0-9]+/g) || []).length;
+      const weightedChars = cjkCount + enWords;
+      totalNumericAssertions += (rawText.match(/(?:^|[^\d.])\d+(?:\.\d+)?(?:\s*%|[万亿kKmMbB]|年)/g) || []).length;
+
+      // Substantive SVGs (> 64px in either dimension)
+      const substantiveSvgs = Array.from(s.querySelectorAll('svg')).filter(svg => {
+        const r = svg.getBoundingClientRect();
+        return Math.max(r.width, r.height) >= 64;
+      }).length;
+
+      // Bottom void ratio (fix: ch.tagName.toLowerCase() === 'svg'!)
+      const body = s.querySelector('.slide-body') || s;
+      const bodyRect = body.getBoundingClientRect();
+      let maxBottom = bodyRect.top;
       for (const ch of body.querySelectorAll('*')) {
-        if (ch.closest('aside.speaker-notes, [data-print-hide], .slide-foot')) continue;
+        const tag = ch.tagName.toLowerCase();
         const cs = getComputedStyle(ch);
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-        const r = ch.getBoundingClientRect();
-        if (r.width > 4 && r.height > 4 && r.bottom <= br.bottom + 2) {
-          const hasBg = cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
-          const hasTxt = [...ch.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim());
-          if (hasTxt || ch.tagName === 'SVG' || ch.tagName === 'IMG' || hasBg) {
-            if (r.bottom > maxBottom) maxBottom = r.bottom;
+        const hasTxt = Array.from(ch.childNodes).some(n => n.nodeType === 3 && n.nodeValue.trim());
+        const hasBg = cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
+        if (hasTxt || tag === 'svg' || tag === 'img' || hasBg) {
+          const r = ch.getBoundingClientRect();
+          if (r.height > 1 && r.bottom > maxBottom) maxBottom = r.bottom;
+        }
+      }
+      const bottomVoidPx = Math.max(0, Math.round(bodyRect.bottom - maxBottom));
+      const bottomVoidPct = bodyRect.height > 0 ? Math.round((bottomVoidPx / bodyRect.height) * 100) : 0;
+
+      if (rhythm === 'breathing' && weightedChars > 90) {
+        warnings.push({ code: 'RHYTHM_ABUSE', page: idx + 1, message: `Breathing slide has ${weightedChars} weighted words (>90)` });
+      } else if (rhythm === 'dense' && idx > 0 && bottomVoidPct > 22 && bottomVoidPx > 150) {
+        warnings.push({ code: 'LAYOUT_VOID', page: idx + 1, bottomVoidPx, bottomVoidPct });
+      }
+
+      // Speaker notes & overlap ratio
+      const noteTxt = (s.querySelector('aside.speaker-notes')?.textContent || '').trim();
+      const noteLen = (noteTxt.match(/[\u4e00-\u9fff]/g) || []).length + (noteTxt.replace(/[\u4e00-\u9fff]/g, ' ').match(/[a-zA-Z0-9]+/g) || []).length;
+      totalNoteChars += noteLen;
+      if (noteLen > 0 && rawText.length > 0) {
+        notesWithText++;
+        const slideTokens = new Set((rawText.match(/[\u4e00-\u9fff]{2}|[a-zA-Z0-9]{3,}/g) || []));
+        const noteTokens = (noteTxt.match(/[\u4e00-\u9fff]{2}|[a-zA-Z0-9]{3,}/g) || []);
+        const overlap = noteTokens.length ? noteTokens.filter(t => slideTokens.has(t)).length / noteTokens.length : 0;
+        totalOverlapSum += overlap;
+      }
+
+      // Explicit data-fact consistency tracking
+      for (const fEl of s.querySelectorAll('[data-fact]')) {
+        const fid = fEl.getAttribute('data-fact');
+        const val = (fEl.textContent || '').trim();
+        if (!fEl.hasAttribute('data-approx')) {
+          if (!factMap.has(fid)) factMap.set(fid, { val, pages: [idx + 1] });
+          else {
+            const entry = factMap.get(fid);
+            if (entry.val !== val) {
+              warnings.push({ code: 'FACT_MISMATCH', factId: fid, expected: entry.val, got: val, page: idx + 1 });
+            }
+            entry.pages.push(idx + 1);
           }
         }
       }
-      voidH = Math.max(0, Math.round(br.bottom - maxBottom));
-      if (voidH > 150) layoutVoids.push(pLabel + ' 底部留白 ' + voidH + 'px (>150px)');
+
+      perSlide.push({ page: idx + 1, rhythm, chars: weightedChars, svgs: substantiveSvgs, bottomVoidPx, noteChars: noteLen });
+    });
+
+    if (slides.length >= 3 && breathingCount / slides.length > 0.35) {
+      warnings.push({ code: 'RHYTHM_ABUSE', message: `Breathing slides ${breathingCount}/${slides.length} exceed 35% cap` });
     }
-    perSlide.push({ page: pLabel, chars, bottomVoidPx: voidH, svgCount, noteChars });
-  });
-  return {
-    layoutVoids, emptyNotes,
-    telemetry: {
-      consumptionMode: mode,
-      slideCount: slides.length,
-      avgCharsPerSlide: slides.length ? Math.round(totalChars / slides.length) : 0,
-      maxCharsSlide: maxCharsPage ? (maxCharsPage + ':' + maxChars) : '',
-      totalSvgs,
-      perSlide
+    if (maxConsecBreathing > 2) {
+      warnings.push({ code: 'RHYTHM_ABUSE', message: `Consecutive breathing slides (${maxConsecBreathing}) exceed max 2` });
     }
+    if (manifest?.evidenceTier === 'conceptual' && totalNumericAssertions >= 3) {
+      warnings.push({ code: 'TIER_MISCLASSIFICATION', message: `Marked conceptual but contains ${totalNumericAssertions} quantitative claims` });
+    }
+
+    const avgChars = perSlide.length ? Math.round(perSlide.reduce((a, b) => a + b.chars, 0) / perSlide.length) : 0;
+    const totalSvgs = perSlide.reduce((a, b) => a + b.svgs, 0);
+    const estSpeakMinutes = Number((totalNoteChars / 220).toFixed(1));
+    const noteOverlapPct = notesWithText ? Math.round((totalOverlapSum / notesWithText) * 100) : 0;
+    if (noteOverlapPct > 65) {
+      warnings.push({ code: 'NOTES_HIGH_OVERLAP', noteOverlapPct, message: 'Speaker notes heavily repeat on-slide text (>65%)' });
+    }
+
+    return {
+      warnings,
+      telemetry: {
+        slideCount: slides.length,
+        avgChars,
+        totalSvgs,
+        estSpeakMinutes,
+        noteOverlapPct,
+        factAnchorsChecked: factMap.size,
+        slides: perSlide,
+      },
+    };
   };
-}"""
-
-EXPORT_CHECK_JS = """() => {
-  const hiddenSteps = [...document.querySelectorAll('[data-step]')].filter(el => {
-    const cs = getComputedStyle(el);
-    return cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.99;
-  }).length;
-  const visibleNotes = [...document.querySelectorAll('aside.speaker-notes, [data-print-hide]')].filter(el => getComputedStyle(el).display !== 'none').length;
-  return { hiddenSteps, visibleNotes };
-}"""
-
-with sync_playwright() as p:
-    browser = p.chromium.launch()
-    page = browser.new_page(viewport={'width': 1420, 'height': 980}, device_scale_factor=2)
-    # 防止国内环境直连 Google Fonts 卡死 30s 超时
-    def handle_fonts(route):
-        try:
-            resp = route.fetch(timeout=4000)
-            route.fulfill(response=resp)
-        except Exception:
-            route.abort()
-    page.route('**/*fonts.googleapis.com/**', handle_fonts)
-    page.route('**/*fonts.gstatic.com/**', handle_fonts)
-
-    page.goto(url, wait_until='load', timeout=15000)
-    try:
-        page.wait_for_load_state('networkidle', timeout=5000)
-    except Exception:
-        pass
-    page.evaluate('() => document.fonts.ready')
-
-    vp_info = page.evaluate("""() => {
-      const c = document.querySelector('[data-canvas]');
-      const ds = c ? (c.getAttribute('data-size') || '') : '';
-      let mv = '';
-      const mEl = document.getElementById('jeffy-manifest');
-      if (mEl) { try { const j = JSON.parse(mEl.textContent || '{}'); mv = j.viewport || ''; } catch {} }
-      return { ds, mv };
-    }""")
-    if vp_info.get('mv'):
-        mm = re.search(r'(\\d+)\\s*[x×]\\s*(\\d+)', vp_info['mv'], re.I)
-        if mm:
-            page.set_viewport_size({'width': int(mm.group(1)), 'height': int(mm.group(2))})
-            page.wait_for_timeout(120)
-    elif vp_info.get('ds'):
-        dm = re.search(r'(\\d+)\\s*[x×]\\s*(\\d+|auto)', vp_info['ds'], re.I)
-        if dm:
-            cw = int(dm.group(1))
-            ch = int(dm.group(2)) if dm.group(2).lower() != 'auto' else 980
-            if cw > 1420 or ch > 980:
-                page.set_viewport_size({'width': max(1420, cw + 40), 'height': max(980, ch + 60)})
-                page.wait_for_timeout(120)
-
-    has_slides = page.locator('.slide[data-canvas]').count() > 0
-    states = [{'state': 'initial', **page.evaluate(CHECK_JS, allowed)}]
-    if shot and not has_slides:
-        page.screenshot(path=shot, full_page=True)
-
-    state_mismatches = []
-    triggers = page.locator('[data-inspect-state]')
-    for i in range(triggers.count()):
-        t = triggers.nth(i)
-        if not t.is_visible():
-            continue
-        label = t.get_attribute('data-inspect-state') or f'state-{i+1}'
-        t.click()
-        page.wait_for_timeout(320)
-        cur_state = page.evaluate("""() => {
-          const el = document.querySelector('[data-current-state]');
-          return el ? el.getAttribute('data-current-state') : null;
-        }""")
-        if cur_state is not None and cur_state != label:
-            state_mismatches.append(f'clicked {label}, got {cur_state}')
-        states.append({'state': label, **page.evaluate(CHECK_JS, allowed)})
-        if shot:
-            base, ext = os.path.splitext(shot)
-            page.screenshot(path=f'{base}.{label}{ext}', full_page=True)
-
-    if has_slides and page.locator('#nextBtn').count() > 0:
-        slide_count = page.locator('.slide[data-canvas]').count()
-        for s_idx in range(slide_count):
-            step_btn = page.locator('#stepBtn')
-            if step_btn.count() > 0 and step_btn.is_visible():
-                pending = page.locator('.slide.active [data-step]:not(.is-revealed)').count()
-                for st_i in range(pending):
-                    step_btn.click()
-                    page.wait_for_timeout(180)
-                    states.append({'state': f'p{s_idx+1}-step{st_i+1}', **page.evaluate(CHECK_JS, allowed)})
-            if s_idx < slide_count - 1:
-                next_btn = page.locator('#nextBtn')
-                if next_btn.is_visible() and not next_btn.is_disabled():
-                    next_btn.click()
-                    page.wait_for_timeout(180)
-                    states.append({'state': f'p{s_idx+2}-init', **page.evaluate(CHECK_JS, allowed)})
-
-    export_audit = None
-    quality_audit = None
-    if has_slides or page.locator('[data-step]').count() > 0:
-        page.evaluate("() => { document.body.classList.add('export-mode'); window.dispatchEvent(new Event('resize')); }")
-        page.evaluate('() => document.fonts.ready')
-        page.evaluate('() => Promise.all([...document.images].map(img => img.decode().catch(() => {})))')
-        page.wait_for_timeout(150)
-        export_audit = page.evaluate(EXPORT_CHECK_JS)
-        states.append({'state': 'export-mode', **page.evaluate(CHECK_JS, allowed)})
-        if has_slides:
-            quality_audit = page.evaluate(QUALITY_JS, consumption_mode)
-        if shot and has_slides:
-            base, ext = os.path.splitext(shot)
-            os.makedirs(os.path.dirname(os.path.abspath(shot)), exist_ok=True)
-            slides = page.locator('.slide[data-canvas]')
-            for i in range(slides.count()):
-                slides.nth(i).screenshot(path=f'{base}.p{i+1}{ext}')
-
-    browser.close()
-print(json.dumps({'states': states, 'exportAudit': export_audit, 'qualityAudit': quality_audit, 'stateMismatches': state_mismatches}, ensure_ascii=False))
-`;
-
-const py = detectPython();
-const consumptionMode = manifestObj?.consumptionMode || 'hybrid';
-const res = spawnSync(py.cmd, [...py.prefix, '-c', pyProbe, fileUrl, JSON.stringify(allowedSizes), shotArg || '', JSON.stringify(consumptionMode)], { encoding: 'utf8' });
-
-if (res.status !== 0) {
-  issues.push({ code: 'BROWSER_FAIL', message: '浏览器实测失败', detail: (res.stderr || res.stdout).trim() });
-} else {
-  const { states, exportAudit, qualityAudit, stateMismatches } = JSON.parse(res.stdout.trim());
-  const allFonts = new Set();
-  for (const s of states) {
-    s.fonts.forEach(f => allFonts.add(f));
-    if (s.badSizes.length) issues.push({ code: 'OFF_SCALE_FONT_SIZE', state: s.state, samples: s.badSizes.slice(0, 6) });
-    if (s.scaled.length) issues.push({ code: 'SCALE_CHEAT', state: s.state, samples: s.scaled });
-    if (s.svgScaled.length) issues.push({ code: 'SVG_SCALE_CHEAT', state: s.state, samples: s.svgScaled });
-    if (s.lowContrast.length) issues.push({ code: 'LOW_CONTRAST', state: s.state, samples: s.lowContrast });
-    if (s.collisions.length) issues.push({ code: 'TEXT_COLLISION', state: s.state, samples: s.collisions });
-    if (s.brokenImages.length) issues.push({ code: 'BROKEN_IMAGE', state: s.state, samples: s.brokenImages });
-    if (s.distortedImages.length) issues.push({ code: 'DISTORTED_IMAGE', state: s.state, samples: s.distortedImages });
-    if (s.safeZoneOverflows.length) issues.push({ code: 'SAFE_ZONE_OVERFLOW', state: s.state, samples: s.safeZoneOverflows });
-    if (s.innerClips.length) issues.push({ code: 'INNER_CLIP', state: s.state, message: '检测到容器内 overflow:hidden 截断吞字', samples: s.innerClips });
-    if (s.leftAccentBars.length) issues.push({ code: 'LEFT_ACCENT_BAR', state: s.state, message: '严禁卡片/提示框/标题使用左侧粗彩条（border-left）', samples: s.leftAccentBars });
-    if (s.overflowX) issues.push({ code: 'OVERFLOW_X', state: s.state });
-  }
-  if (stateMismatches && stateMismatches.length) {
-    issues.push({ code: 'STATE_NOT_CHANGED', message: '点击 [data-inspect-state] 后 [data-current-state] 未切换至目标态', samples: stateMismatches });
-  }
-  if (exportAudit) {
-    if (exportAudit.hiddenSteps > 0) issues.push({ code: 'EXPORT_HIDDEN_STEP', message: `export-mode 下仍有 ${exportAudit.hiddenSteps} 个 [data-step] 未展开至终态` });
-    if (exportAudit.visibleNotes > 0) issues.push({ code: 'EXPORT_VISIBLE_CHROME', message: `export-mode 下仍有 ${exportAudit.visibleNotes} 个讲稿或 [data-print-hide] 控件未隐藏` });
-  }
-  let telemetry = null;
-  if (qualityAudit) {
-    telemetry = qualityAudit.telemetry || null;
-    if (telemetry) telemetry.factsCount = Array.isArray(manifestObj?.facts) ? manifestObj.facts.length : 0;
-    const targetList = strictMode ? issues : warnings;
-    if (qualityAudit.layoutVoids?.length) targetList.push({ code: 'LAYOUT_VOID', message: '页面主体底部留白过大，建议调整垂直排版或补充实质支撑内容', samples: qualityAudit.layoutVoids });
-    if (qualityAudit.emptyNotes?.length) targetList.push({ code: 'EMPTY_SPEAKER_NOTES', message: '以下页面缺少内嵌逐字稿 <aside class="speaker-notes">', samples: qualityAudit.emptyNotes });
-  }
-  console.log(JSON.stringify({
-    ok: issues.length === 0,
-    design: detectedDesign || 'auto-default(apple)',
-    allowedSizes,
-    checkedStates: states.map(s => s.state),
-    fonts: [...allFonts],
-    issues,
-    warnings,
-    telemetry
-  }, null, 2));
-  process.exit(issues.length === 0 ? 0 : 1);
 }
 
-console.log(JSON.stringify({ ok: false, issues, warnings }, null, 2));
-process.exit(1);
+export async function inspectHtml(htmlPath, opts = {}, sharedBrowser = null) {
+  const absIn = path.resolve(htmlPath);
+  if (!fs.existsSync(absIn)) {
+    return { ok: false, issues: [{ code: 'FILE_NOT_FOUND', message: `File not found: ${absIn}` }], warnings: [], telemetry: null };
+  }
+  const rawHtml = fs.readFileSync(absIn, 'utf8').replace(/^\uFEFF/, '');
+  const staticRes = scanStaticHtml(rawHtml, opts.mode);
+
+  // Load SSOT design
+  let design;
+  try {
+    const designKey = opts['design-file'] || opts.design || staticRes.manifest?.design || 'apple';
+    design = loadDesign(designKey, { isFilePath: Boolean(opts['design-file']) });
+  } catch (err) {
+    staticRes.warnings.push({ code: 'DESIGN_LOAD_FALLBACK', message: err.message });
+    design = loadDesign('apple');
+  }
+
+  const allowedSizes = opts.sizes
+    ? opts.sizes.split(',').map(Number).filter(n => Number.isFinite(n) && n > 0)
+    : design.sizes;
+
+  if (opts['static-only']) {
+    const allIssues = [...staticRes.issues];
+    if (opts.strict) allIssues.push(...staticRes.warnings);
+    return {
+      ok: allIssues.length === 0,
+      mode: staticRes.mode,
+      design: design.id,
+      staticOnly: true,
+      issues: allIssues,
+      warnings: opts.strict ? [] : staticRes.warnings,
+      telemetry: null,
+    };
+  }
+
+  let browser = sharedBrowser;
+  let ownsBrowser = false;
+  const allIssues = [...staticRes.issues];
+  const allWarnings = [...staticRes.warnings];
+  let telemetry = null;
+
+  try {
+    if (!browser) {
+      browser = await launchBrowser();
+      ownsBrowser = true;
+    }
+
+    // Determine primary & secondary viewports
+    let viewports = [{ width: 1280, height: 720 }];
+    if (opts.viewports) {
+      viewports = opts.viewports.split(',').map(v => {
+        const m = v.trim().match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+        return m ? { width: Math.max(320, Number(m[1])), height: Math.max(320, Number(m[2])) } : null;
+      }).filter(Boolean);
+    } else if (staticRes.manifest?.viewport) {
+      const m = String(staticRes.manifest.viewport).match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+      if (m) viewports = [{ width: Math.max(320, Number(m[1])), height: Math.max(320, Number(m[2])) }];
+    } else if (staticRes.mode === 'product') {
+      viewports = [{ width: 1440, height: 900 }];
+    } else if (staticRes.mode === 'poster') {
+      const m = rawHtml.match(/\bdata-size\s*=\s*["'](\d+)\s*[x×]\s*(\d+|auto)["']/i);
+      if (m) viewports = [{ width: Math.max(320, Number(m[1])), height: m[2].toLowerCase() === 'auto' ? 1200 : Math.min(2400, Number(m[2])) }];
+      else viewports = [{ width: 1080, height: 1440 }];
+    } else {
+      // PPT: match canvas size so outer .stage-wrapper scale >= 1
+      const m = rawHtml.match(/\bdata-size\s*=\s*["'](\d+)\s*[x×]\s*(\d+)["']/i);
+      if (m) viewports = [{ width: Math.max(1280, Number(m[1])), height: Math.max(720, Number(m[2])) }];
+    }
+
+    const context = await browser.newContext({ viewport: viewports[0], deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    page.setDefaultTimeout((opts.timeout || 90) * 1000);
+    const netState = await attachStrictNetwork(page, { baseDir: path.dirname(absIn), offline: opts.offline });
+
+    await page.goto(toFileUrl(absIn), { waitUntil: 'domcontentloaded', timeout: 15000 });
+    if (!opts.offline) await page.waitForLoadState('networkidle', { timeout: 3500 }).catch(() => {});
+
+    // Disable CSS transitions during audit (prevents mid-transition opacity false positives & speeds up 3x)
+    await page.addStyleTag({ content: '*, *::before, *::after { transition-duration: 0s !important; }' });
+    await page.evaluate(async () => {
+      for (const img of document.querySelectorAll('img')) {
+        if (img.loading === 'lazy') img.loading = 'eager';
+        try { await img.decode(); } catch {}
+      }
+      if (document.fonts) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]);
+      window.JeffySvgHelpers?.runOn?.(document, { force: true });
+    });
+
+    const auditFn = buildBrowserAuditFn();
+    const auditArgs = {
+      allowedSizes,
+      coverScale: design.coverScale,
+      mode: staticRes.mode,
+      submode: staticRes.submode,
+      manifest: staticRes.manifest,
+    };
+
+    const dedupIssueKeys = new Set();
+    const pushDedup = (target, item, stateLabel) => {
+      const key = `${item.code}:${JSON.stringify(item.samples?.[0] || item.message || '')}`;
+      if (dedupIssueKeys.has(key)) return;
+      dedupIssueKeys.add(key);
+      target.push(stateLabel ? { ...item, state: stateLabel } : item);
+    };
+
+    // Run primary audit
+    const primaryRes = await page.evaluate(auditFn, auditArgs);
+    primaryRes.issues.forEach(i => pushDedup(allIssues, i, 'initial'));
+    primaryRes.warnings.forEach(w => pushDedup(allWarnings, w, 'initial'));
+
+    // PPT multi-slide & export-mode audit (works with OR without #nextBtn!)
+    if (staticRes.mode === 'ppt') {
+      const slideCount = await page.locator('.slide').count();
+      // Verify manifest.pages matches slides.length (respecting --only manifest.subset)
+      if (Array.isArray(staticRes.manifest?.pages) && slideCount > 0) {
+        const expectedLen = Array.isArray(staticRes.manifest.subset)
+          ? staticRes.manifest.subset.length
+          : staticRes.manifest.pages.length;
+        if (expectedLen !== slideCount) {
+          allWarnings.push({ code: 'MANIFEST_PAGES_MISMATCH', expected: expectedLen, actual: slideCount });
+        }
+      }
+
+      // Inspect slides 2..N by activating each slide cleanly
+      for (let i = 1; i < slideCount; i++) {
+        await page.evaluate((idx) => {
+          const all = Array.from(document.querySelectorAll('.slide'));
+          all.forEach((s, k) => s.classList.toggle('active', k === idx));
+          window.JeffySvgHelpers?.runOn?.(all[idx]);
+        }, i);
+        const r = await page.evaluate(auditFn, auditArgs);
+        r.issues.forEach(item => pushDedup(allIssues, item, `p${i + 1}`));
+        r.warnings.forEach(item => pushDedup(allWarnings, item, `p${i + 1}`));
+      }
+
+      // Export-mode verification (all slides visible, no chrome leaking, no hidden steps)
+      await page.evaluate(() => {
+        document.body.classList.add('export-mode');
+        window.dispatchEvent(new Event('resize'));
+        window.JeffySvgHelpers?.runOn?.(document, { force: true });
+      });
+      const exportCheck = await page.evaluate(() => {
+        const vis = (el) => {
+          let cur = el;
+          while (cur && cur.nodeType === 1) {
+            const cs = getComputedStyle(cur);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+            cur = cur.parentElement;
+          }
+          const r = el.getBoundingClientRect();
+          return r.width > 0.5 && r.height > 0.5;
+        };
+        const badChrome = Array.from(document.querySelectorAll('[data-print-hide], aside.speaker-notes')).filter(vis).length;
+        const hiddenSteps = Array.from(document.querySelectorAll('.slide [data-step]')).filter(el => !vis(el)).length;
+        return { badChrome, hiddenSteps };
+      });
+      if (exportCheck.badChrome > 0) allIssues.push({ code: 'EXPORT_VISIBLE_CHROME', count: exportCheck.badChrome });
+      if (exportCheck.hiddenSteps > 0) allIssues.push({ code: 'EXPORT_HIDDEN_STEPS', count: exportCheck.hiddenSteps });
+
+      // Telemetry
+      const telRes = await page.evaluate(buildPptTelemetryFn(), staticRes.manifest);
+      telRes.warnings.forEach(w => allWarnings.push(w));
+      telemetry = { ...telRes.telemetry, fontFallback: netState.fontFallback, exemptions: primaryRes.exemptions };
+
+      // Optional 1x preview shot (compact for multimodal visual check!)
+      if (opts.shot) {
+        const absShot = path.resolve(opts.shot);
+        fs.mkdirSync(path.dirname(absShot), { recursive: true });
+        if (slideCount <= 1) {
+          await page.locator('.slide').first().screenshot({ path: absShot });
+        } else {
+          const ext = path.extname(absShot) || '.png';
+          const base = absShot.slice(0, -ext.length);
+          for (let i = 0; i < slideCount; i++) {
+            await page.locator('.slide').nth(i).screenshot({ path: `${base}.p${String(i + 1).padStart(2, '0')}${ext}` });
+          }
+        }
+      }
+    } else if (staticRes.mode === 'product') {
+      // Stratified multi-state + multi-viewport audit
+      const triggers = page.locator('[data-inspect-state]');
+      const tCount = await triggers.count();
+      const checkedStates = [];
+      for (let i = 0; i < tCount; i++) {
+        const t = triggers.nth(i);
+        const rawLabel = (await t.getAttribute('data-inspect-state')) || '';
+        const safeLabel = rawLabel.replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!safeLabel) continue;
+        // Close any explicit modal trigger before clicking next state
+        const closeBtn = page.locator('[data-close-modal]:visible').first();
+        if (await closeBtn.count() > 0) await closeBtn.click({ timeout: 1500 }).catch(() => {});
+        if (!(await t.isVisible())) continue;
+        try {
+          await t.click({ timeout: 3000 });
+        } catch {
+          allIssues.push({ code: 'STATE_TRIGGER_BLOCKED', state: safeLabel, fix: 'Ensure previous modal/overlay closes cleanly before switching states' });
+          continue;
+        }
+        await page.waitForTimeout(80);
+        const curState = await page.evaluate(() => document.body.getAttribute('data-current-state'));
+        if (curState === null || curState !== rawLabel) {
+          allIssues.push({ code: 'STATE_NO_RESPONSE', expected: rawLabel, actual: curState, fix: 'Update document.body.dataset.currentState on click' });
+        }
+        checkedStates.push(safeLabel);
+        const sr = await page.evaluate(auditFn, auditArgs);
+        sr.issues.forEach(it => pushDedup(allIssues, it, safeLabel));
+        sr.warnings.forEach(w => pushDedup(allWarnings, w, safeLabel));
+      }
+      if (staticRes.submode === 'workspace') {
+        const missingStates = ['normal', 'empty', 'error'].filter(s => !checkedStates.includes(s));
+        if (missingStates.length) {
+          allWarnings.push({ code: 'PRODUCT_STATES_INCOMPLETE', missing: missingStates, message: `Workspace prototype missing states: ${missingStates.join(', ')}` });
+        }
+      }
+      // Secondary viewports: initial state only (prevents 3x5=15 explosion)
+      for (let vi = 1; vi < viewports.length; vi++) {
+        await page.setViewportSize(viewports[vi]);
+        await page.waitForTimeout(80);
+        const vr = await page.evaluate(auditFn, auditArgs);
+        const vTag = `${viewports[vi].width}x${viewports[vi].height}`;
+        vr.issues.forEach(it => pushDedup(allIssues, it, vTag));
+        vr.warnings.forEach(w => pushDedup(allWarnings, w, vTag));
+      }
+      if (opts.shot) {
+        const absShot = path.resolve(opts.shot);
+        fs.mkdirSync(path.dirname(absShot), { recursive: true });
+        await page.setViewportSize(viewports[0]);
+        await page.screenshot({ path: absShot, fullPage: true });
+      }
+      telemetry = { checkedStates, viewports: viewports.map(v => `${v.width}x${v.height}`), fontFallback: netState.fontFallback, exemptions: primaryRes.exemptions };
+    } else {
+      // Poster mode shot & telemetry
+      if (opts.shot) {
+        const absShot = path.resolve(opts.shot);
+        fs.mkdirSync(path.dirname(absShot), { recursive: true });
+        const c = page.locator('[data-canvas]').first();
+        if (await c.count() > 0) await c.screenshot({ path: absShot });
+        else await page.screenshot({ path: absShot, fullPage: true });
+      }
+      telemetry = { mode: 'poster', fontFallback: netState.fontFallback, exemptions: primaryRes.exemptions };
+    }
+
+    await context.close();
+  } finally {
+    if (ownsBrowser && browser) await browser.close().catch(() => {});
+  }
+
+  const finalIssues = opts.strict ? [...allIssues, ...allWarnings] : allIssues;
+  const finalWarnings = opts.strict ? [] : allWarnings;
+
+  return {
+    ok: finalIssues.length === 0,
+    mode: staticRes.mode,
+    design: design.id,
+    issues: finalIssues,
+    warnings: finalWarnings,
+    telemetry,
+  };
+}
+
+if (import.meta.url === `file://${path.resolve(process.argv[1]).replace(/\\/g, '/')}` || process.argv[1]?.endsWith('inspect.mjs')) {
+  (async () => {
+    assertNodeVersion();
+    const { flags, positional } = parseCli(process.argv.slice(2), CLI_SCHEMA);
+    if (!positional[0]) {
+      console.error('Usage: node scripts/inspect.mjs <target.html> [--shot=preview.png] [--mode=ppt|poster|product] [--viewports=1440x900,390x844] [--offline] [--strict] [--static-only]');
+      process.exit(1);
+    }
+    const res = await inspectHtml(positional[0], flags);
+    console.log(JSON.stringify(res, null, 2));
+    process.exit(res.ok ? 0 : 1);
+  })().catch((err) => {
+    console.error(JSON.stringify({ ok: false, issues: [{ code: 'INSPECT_ERROR', message: err.message }], warnings: [], telemetry: null }, null, 2));
+    process.exit(2);
+  });
+}

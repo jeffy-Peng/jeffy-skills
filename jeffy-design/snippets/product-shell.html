@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__APP_TITLE__</title>
+  __FONT_LINKS__
+  <style id="jd-tokens">
+__DESIGN_TOKENS__
+  </style>
+  <style id="jd-product-shell">
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+    /* Mobile prototype preview frame on wide desktop; auto-full-bleed at <= 480px */
+    body[data-device="mobile"] { display: flex; justify-content: center; background: color-mix(in srgb, var(--bg) 90%, var(--fg)); padding: 24px 0; }
+    body[data-device="mobile"] .app-root { width: 390px; min-height: 844px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md, 12px); overflow-x: hidden; }
+    @media (max-width: 480px) {
+      body[data-device="mobile"] { display: block; padding: 0; background: var(--bg); }
+      body[data-device="mobile"] .app-root { width: 100%; min-height: 100dvh; border: none; border-radius: 0; }
+    }
+    /* Non-intrusive prototype state bar (auto-hidden during export/clean capture) */
+    [data-prototype-bar] {
+      position: fixed; right: 16px; bottom: 16px; z-index: 200; display: flex; align-items: center; gap: 6px;
+      padding: 6px 10px; background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-pill, 9999px);
+    }
+    [data-prototype-bar] button {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 10px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
+    }
+    [data-prototype-bar] button[aria-pressed="true"] { background: var(--accent-fill, var(--accent)); color: var(--accent-fg); border-color: transparent; }
+    body.export-mode [data-prototype-bar], body.export-mode [data-print-hide] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body data-current-state="normal">
+  <div class="app-root">
+__APP_CONTENT__
+  </div>
+
+  <!-- Optional prototype state switcher for multi-state verification -->
+  <div data-prototype-bar data-print-hide role="toolbar" aria-label="Prototype states">
+    <button type="button" data-inspect-state="normal" aria-pressed="true">正常态</button>
+    <button type="button" data-inspect-state="empty" aria-pressed="false">空态</button>
+    <button type="button" data-inspect-state="error" aria-pressed="false">异常态</button>
+  </div>
+
+  <script type="application/json" id="jeffy-manifest">
+{
+  "mode": "product",
+  "submode": "workspace",
+  "design": "__DESIGN_NAME__",
+  "viewport": "1440x900"
+}
+  </script>
+</body>
+</html>

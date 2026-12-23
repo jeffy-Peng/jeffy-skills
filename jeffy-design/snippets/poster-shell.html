@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__POSTER_TITLE__</title>
+  __FONT_LINKS__
+  <style id="jd-tokens">
+__DESIGN_TOKENS__
+  </style>
+  <style id="jd-poster-shell">
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: color-mix(in srgb, var(--bg) 92%, var(--fg)); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+    body { display: flex; justify-content: center; padding: 24px; }
+    .poster-canvas {
+      position: relative; width: 1080px; min-height: 1440px; background: var(--bg); color: var(--fg);
+      overflow: hidden; display: flex; flex-direction: column; padding: 48px;
+    }
+    body.export-mode { padding: 0; background: var(--bg); display: block; }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { padding: 0; background: var(--bg); display: block; }
+    }
+  </style>
+</head>
+<body>
+  <article class="poster-canvas" data-canvas data-size="1080x1440">
+__POSTER_CONTENT__
+  </article>
+
+  <script type="application/json" id="jeffy-manifest">
+{
+  "mode": "poster",
+  "submode": "key-visual",
+  "design": "__DESIGN_NAME__",
+  "canvas": "1080x1440"
+}
+  </script>
+</body>
+</html>

@@ -3,204 +3,823 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Riso v2 · 满版复古招贴构图实验</title>
+  <title>Riso · 复古孔版招贴风预览</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600&family=Noto+Sans+SC:wght@400;700;900&family=Space+Grotesk:wght@700&display=swap" />
-  <style>
-    :root {
-      --bg: #13294B;             --fg: #FAF2E1;
-      --surface: #E6B325;        --surface-fg: #141412;
-      --muted-fg: #D4CBB8;
-      --accent: #B23A18;         --accent-fg: #FAF2E1;
-      --ink: #141412;
-      --border: color-mix(in srgb, var(--ink) 92%, transparent);
-      --font-display: "Space Grotesk", "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
-      --frame-bg: color-mix(in srgb, var(--ink) 88%, var(--bg));
+  <style id="jd-tokens">
+:root {
+  /* Tier-1 核心种子色（严守 3+1 孔版油墨灵魂 + 全线 WCAG ≥4.5:1） */
+  --bg: #13294B;             --fg: #FAF2E1;            /* 奶油白墨，深蓝天幕底 13.0:1 */
+  --surface: #FAF2E1;        --surface-fg: #141412;    /* 奶油厚卡纸，油墨黑字 16.5:1 */
+  --band-accent: #E6B325;    --band-fg: #141412;       /* 暖芥末黄满版色带，油墨黑字 9.5:1 */
+  --muted-fg: #D4CBB8;                                 /* 浅暖米次级字（仅用于 --bg 深蓝底，9.0:1） */
+  --accent: #F07B4E;         --accent-fg: #141412;     /* 深蓝底高亮陶橘油墨（5.5:1 on #13294B） */
+  --accent-fill: #B23A18;    --accent-solid-fg: #FAF2E1;/* 实心复古陶橘圆盘/色块（奶油字 5.4:1） */
+  --accent-hover: #D4582C;
+  --ink: #141412;                                      /* 印刷油墨黑 */
+  --border: color-mix(in srgb, var(--ink) 92%, transparent);
+  --expressive: 4px 4px 0 var(--ink);
+
+  /* 状态种子色（深钴蓝底全线 ≥4.5:1） */
+  --ok: #4FD19B;             --warn: #E6B325;          --danger: #FF785A;
+
+  /* 3+1 孔版图表色板（全线 ≥4.5:1 on 深蓝底；第 4-8 分类由孔版半色调网点/斜纹 SVG <pattern> 区分） */
+  --chart-1: #F07B4E;        --chart-2: #E6B325;
+  --chart-3: #FAF2E1;        --chart-4: #7DB8FF;       --chart-5: #4FD19B;
+
+  /* 跨平台字体栈 */
+  --font-display: "Space Grotesk", "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+
+  /* 4px 模数与粗黑印刷边框 */
+  --unit: 4px;
+  --radius-sm: 4px;          --radius-md: 8px;         --radius-pill: 9999px;
+  --line-thin: 2px;          --line-strong: 3px;
+  --dur-fast: 140ms;         --dur-base: 220ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  --slide-pad: 36px 56px 32px;
+  --surface-elevated: color-mix(in srgb, var(--fg) 5%, var(--surface));
+  --accent-ink: var(--accent);
+  --scrim-dark: rgba(11, 12, 14, 0.84);
+  --on-scrim: #FAF9F5;
+  --backdrop: rgba(11, 12, 14, 0.68);
+  --bg-hover: color-mix(in srgb, var(--fg) 6%, var(--surface));
+  --bg-active: color-mix(in srgb, var(--fg) 10%, var(--surface));
+  --focus-ring: color-mix(in srgb, var(--accent) 45%, transparent);
+  --disabled-bg: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --disabled-fg: color-mix(in srgb, var(--fg) 38%, var(--bg));
+}
+
+/* 统一 9 档排版类 */
+.t-hero    { font: 700 64px/1.06 var(--font-display); letter-spacing: -0.02em; }
+.t-display { font: 700 44px/1.08 var(--font-display); letter-spacing: -0.02em; }
+.t-h1      { font: 700 28px/1.16 var(--font-display); }
+.t-h2      { font: 700 20px/1.24 var(--font-display); }
+.t-h3      { font: 700 16px/1.32 var(--font-body); }
+.t-body    { font: 400 14px/1.50 var(--font-body); }
+.t-body-sm { font: 400 14px/1.40 var(--font-body); }
+.t-caption { font: 400 12px/1.36 var(--font-body); color: var(--muted-fg); }
+.t-mono    { font: 600 11px/1.24 var(--font-mono); letter-spacing: 0.08em; color: var(--muted-fg); }
+  </style>
+  <style id="jd-shell">
+    :root { --stage-w: 1280px; --stage-h: 720px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    .deck-viewport {
+      width: 100vw; height: 100dvh; display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--bg) 92%, var(--fg)); overflow: hidden;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--frame-bg); color: var(--fg); font-family: var(--font-body);
-      -webkit-font-smoothing: antialiased;
-      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    .stage-wrapper {
+      position: relative; width: var(--stage-w); height: var(--stage-h); flex-shrink: 0;
+      transform-origin: center center; background: var(--bg);
+      outline: 1px solid var(--border); overflow: hidden;
     }
-
-    .t-hero    { font: 700 64px/1.06 var(--font-display); letter-spacing: -0.02em; }
-    .t-display { font: 700 44px/1.08 var(--font-display); letter-spacing: -0.02em; }
-    .t-h1      { font: 700 28px/1.16 var(--font-display); }
-    .t-h2      { font: 700 20px/1.24 var(--font-display); }
-    .t-h3      { font: 700 16px/1.32 var(--font-body); }
-    .t-body    { font: 400 14px/1.50 var(--font-body); }
-    .t-caption { font: 400 12px/1.36 var(--font-body); }
-    .t-mono    { font: 600 11px/1.24 var(--font-mono); letter-spacing: 0.08em; }
-    .num       { font-variant-numeric: tabular-nums; }
-
     .slide {
-      width: 1280px; height: 720px;
-      position: relative;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--fg);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      position: absolute; inset: 0; width: var(--stage-w); height: var(--stage-h);
+      background: var(--bg); color: var(--fg); overflow: hidden;
+      display: none; flex-direction: column; padding: var(--slide-pad, 36px 48px 32px);
     }
+    .slide.active { display: flex; }
+    .slide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px; flex-shrink: 0; }
+    .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+    .slide-foot {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 12px;
+      padding-top: 8px; border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+    .slide [data-step] { opacity: 0; transform: translateY(8px); transition: opacity var(--dur-base, 240ms) var(--ease-out, ease), transform var(--dur-base, 240ms) var(--ease-out, ease); pointer-events: none; }
+    .slide [data-step].is-revealed { opacity: 1; transform: none; pointer-events: auto; }
+    .has-tip { position: relative; cursor: help; }
+    .has-tip .tooltip {
+      position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+      background: var(--fg); color: var(--bg); padding: 8px 12px; border-radius: var(--radius-sm, 4px);
+      font-size: 12px; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 40;
+      transition: opacity var(--dur-fast, 160ms) var(--ease-out, ease);
+    }
+    .has-tip:hover .tooltip, .has-tip:focus-visible .tooltip { opacity: 1; }
+    aside.speaker-notes { display: none; }
 
-    /* 构图几何原语：满版深蓝天幕 + 巨型太阳圆盘 + 辐射射线 + 半色调网点（零方卡片网格） */
-    .poster-geo {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
+    /* Navigation bar — desktop auto-hides after 3s idle, touch stays toggleable */
+    .deck-bar {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90;
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px; max-width: calc(100vw - 24px);
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-pill, 9999px);
+      transition: opacity 220ms ease;
     }
+    .deck-bar.is-idle { opacity: 0; pointer-events: none; }
+    .deck-bar:hover, .deck-bar:focus-within { opacity: 1 !important; pointer-events: auto !important; }
+    .deck-bar button {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body);
+      cursor: pointer; white-space: nowrap;
+    }
+    .deck-bar button:hover { background: var(--bg-hover, color-mix(in srgb, var(--fg) 8%, transparent)); }
+    .deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .deck-bar .counter { font: 600 12px/1.3 var(--font-mono); min-width: 56px; text-align: center; }
 
-    .top-band {
-      position: relative;
-      z-index: 3;
-      padding: 36px 56px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    /* Notes drawer */
+    .notes-drawer {
+      position: fixed; right: 20px; bottom: 72px; width: 400px; max-width: calc(100vw - 40px); max-height: 50vh;
+      overflow-y: auto; z-index: 95; background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 16px 20px; display: none;
     }
+    .notes-drawer.open { display: block; }
+    .notes-drawer p { margin-bottom: 8px; }
 
-    .stamp-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 6px 14px;
-      background: var(--surface);
-      color: var(--surface-fg);
-      border: 2px solid var(--ink);
-      border-radius: 9999px;
-      font: 600 11px/1.2 var(--font-mono);
-      letter-spacing: 0.08em;
+    /* Full-script & overview modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center;
+      background: var(--backdrop); padding: 32px;
     }
+    .modal-mask.open { display: flex; }
+    .modal-sheet {
+      width: min(860px, 92vw); max-height: 84vh; overflow-y: auto;
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 28px 32px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-close {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
+    }
+    .script-item { padding: 12px 0; border-top: 1px solid var(--border); }
+    .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .overview-card {
+      text-align: left; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 12px; cursor: pointer; font-family: var(--font-body);
+    }
+    .overview-card[aria-current="true"] { border-color: var(--accent); outline: 1px solid var(--accent); }
 
-    .center-stage {
-      position: relative;
-      z-index: 3;
-      padding: 0 56px;
-      display: grid;
-      grid-template-columns: 1.35fr 0.65fr;
-      align-items: center;
-      flex: 1;
+    /* Exit preview button (visible ONLY in interactive export-preview, NEVER in export.mjs export-mode) */
+    .exit-preview-btn {
+      display: none; position: fixed; right: 20px; top: 16px; z-index: 110;
+      background: var(--surface); color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-pill, 9999px); padding: 8px 16px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
     }
+    body.export-preview .exit-preview-btn { display: inline-flex; }
 
-    .rosette-wrap {
-      justify-self: end;
-      align-self: center;
-      width: 184px;
-      height: 184px;
-      border-radius: 9999px;
-      background: var(--fg);
-      color: var(--ink);
-      border: 3px solid var(--ink);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 10px;
-      margin-right: 16px;
-    }
+    /* Export & Print final state */
+    body.export-mode { overflow: auto; }
+    body.export-mode [data-print-hide] { display: none !important; }
+    body.export-mode .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+    body.export-mode .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; background: transparent; overflow: visible; margin: 0 auto; }
+    body.export-mode .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
+    body.export-mode .slide:last-child { page-break-after: auto; break-after: auto; }
+    body.export-mode .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
+    body.export-preview .slide { margin: 16px auto; outline: 1px solid var(--border); }
 
-    /* 底部地平线色带：用满版芥末黄色带切分天地，彻底取代 3 个圆角小卡片 */
-    .horizon-band {
-      position: relative;
-      z-index: 3;
-      background: var(--surface);
-      color: var(--surface-fg);
-      border-top: 3px solid var(--ink);
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1.35fr;
+    /* Notes handout print layout (--with-notes) */
+    body.export-with-notes aside.speaker-notes {
+      display: block !important; width: var(--stage-w); background: var(--bg); color: var(--fg);
+      border-top: 2px solid var(--border); padding: 24px 48px; font: 400 14px/1.6 var(--font-body);
+      page-break-after: always; break-after: page;
     }
-    .h-cell {
-      padding: 20px 28px 22px;
-      border-right: 2px solid var(--ink);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { height: auto; overflow: visible; }
+      [data-print-hide], .exit-preview-btn { display: none !important; }
+      .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+      .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; }
+      .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+      .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
     }
-    .h-cell:last-child {
-      border-right: none;
-      background: var(--accent);
-      color: var(--accent-fg);
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
   </style>
+  <style id="jd-page-size">@page { size: 1280px 720px; margin: 0; }</style>
+  <!-- @jeffy:custom-css:start -->
+  <style id="jd-extra">
+.riso-slide { padding: 0 !important; }
+      .riso-sky { position: relative; flex: 1; padding: 36px 56px 24px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+      .sun-svg { position: absolute; right: 0; top: 0; width: 520px; height: 480px; pointer-events: none; z-index: 0; }
+      .sky-fg { position: relative; z-index: 1; max-width: 680px; }
+      .horizon-band { background: var(--band-accent); color: var(--band-fg); border-top: 3px solid var(--ink); display: grid; grid-template-columns: 1fr 1fr 1fr; }
+      .band-cell { padding: 20px 28px; border-right: 2px solid var(--ink); }
+      .band-cell:last-child { border-right: none; background: var(--accent-fill); color: var(--accent-solid-fg); }
+  </style>
+  <!-- @jeffy:custom-css:end -->
 </head>
 <body>
-  <section class="slide" data-canvas data-size="1280x720">
-    <!-- 构图几何层：巨型太阳圆盘 + 辐射射线 + 复古半色调网点 -->
-    <svg class="poster-geo" viewBox="0 0 1280 720" aria-hidden="true">
-      <defs>
-        <pattern id="riso-dots" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
-          <circle cx="7" cy="7" r="2.2" fill="color-mix(in srgb, var(--fg) 14%, transparent)" />
-        </pattern>
-      </defs>
-      <!-- 放射状极轻扇面 -->
-      <polygon points="940,360 540,0 740,0" fill="color-mix(in srgb, var(--fg) 6%, transparent)" />
-      <polygon points="940,360 1120,0 1280,0 1280,140" fill="color-mix(in srgb, var(--fg) 6%, transparent)" />
-      <polygon points="940,360 1280,380 1280,580" fill="color-mix(in srgb, var(--fg) 6%, transparent)" />
-      <polygon points="940,360 440,560 660,560" fill="color-mix(in srgb, var(--fg) 5%, transparent)" />
-
-      <!-- 巨型错位太阳圆盘（复古陶橘） -->
-      <circle cx="965" cy="335" r="295" fill="var(--accent)" />
-      <!-- 套色微错位圆环（Riso 孔版印记） -->
-      <circle cx="952" cy="348" r="295" fill="none" stroke="color-mix(in srgb, var(--surface) 75%, transparent)" stroke-width="3" stroke-dasharray="10 8" />
-      <!-- 半色调网点叠加在圆盘一角 -->
-      <circle cx="965" cy="335" r="295" fill="url(#riso-dots)" />
-      <!-- 几何山脊剪影切过圆盘底部 -->
-      <polygon points="620,565 815,390 960,485 1120,340 1280,470 1280,565" fill="color-mix(in srgb, var(--ink) 32%, var(--bg))" />
-    </svg>
-
-    <!-- 顶部报头 -->
-    <header class="top-band">
-      <div style="display:flex; align-items:center; gap:14px;">
-        <span class="stamp-pill">CAMPAIGN PITCH · NO.04</span>
-        <span class="t-mono" style="color:var(--muted-fg);">SUMMER POP-UP &amp; CO-BRANDING</span>
+  <div class="deck-viewport">
+    <main class="stage-wrapper" id="stage" data-jeffy-viewport-scale="1">
+<!-- @jeffy:slide:p01.html -->
+<section class="slide active riso-slide" data-canvas data-size="1280x720" data-rhythm="anchor">
+      <div class="riso-sky">
+        <svg class="sun-svg" data-full-bleed viewBox="0 0 520 480" aria-hidden="true">
+          <circle cx="340" cy="230" r="190" fill="var(--accent-fill)"/>
+          <circle cx="350" cy="222" r="198" fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="8 8"/>
+          <circle cx="340" cy="230" r="76" fill="var(--surface)" stroke="var(--ink)" stroke-width="3"/>
+          <text x="340" y="226" text-anchor="middle" fill="var(--ink)" font-size="28" font-weight="700" font-family="var(--font-display)">3 DAYS</text>
+          <text x="340" y="250" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-mono)">POP-UP</text>
+        </svg>
+        <div class="sky-fg">
+          <div class="t-mono" style="color:var(--band-accent);">RISOGRAPH EDITION · ISSUE 04</div>
+          <h1 class="t-hero" style="margin-top:16px;">城市独立烘焙快闪计划</h1>
+          <p class="t-body" style="margin-top:16px;color:var(--muted-fg);">三色孔版套印视觉体系：深钴蓝天幕、复古陶橘太阳圆盘与暖芥末黄通栏色带，以满版色块硬切取代零散卡片。</p>
+        </div>
+        <div class="sky-fg t-mono">SHANGHAI · OCT 18–20 · 3+1 INK SYSTEM</div>
       </div>
-      <span class="t-mono" style="color:var(--fg);">RISO POSTER GEOMETRY · 01 / 10</span>
-    </header>
-
-    <!-- 中段：巨型跨栏标题压入太阳圆盘边缘 + 倾斜徽章 -->
-    <main class="center-stage">
-      <div style="display:flex; flex-direction:column; gap:20px;">
-        <h1 class="t-hero">把门店变成<br />街头报刊亭</h1>
-        <p class="t-h2" style="color:var(--surface); max-width:560px; font-weight:700;">用三周城市快闪与限定孔版周边，引爆今夏新消费联名</p>
-        <p class="t-body" style="color:var(--muted-fg); max-width:520px;">打破常规商业提案的卡片网格：以满版深蓝天幕、巨型复古太阳圆盘与底部地平线色带撑起线下海报级第一眼记忆度。</p>
+      <div class="horizon-band">
+        <div class="band-cell"><div class="t-mono" style="color:var(--ink);">01 REACH</div><div class="t-h1" style="margin-top:4px;">120,000+ 线下人流</div></div>
+        <div class="band-cell"><div class="t-mono" style="color:var(--ink);">02 ROASTERS</div><div class="t-h1" style="margin-top:4px;">38 家独立厂牌联名</div></div>
+        <div class="band-cell"><div class="t-mono" style="color:var(--accent-solid-fg);">03 TARGET</div><div class="t-h1" style="margin-top:4px;">3.4x 社媒自然声量</div></div>
       </div>
-
-      <div class="rosette-wrap">
-        <span class="t-mono" style="color:var(--accent);">LIMITED RUN</span>
-        <span class="t-display num" style="color:var(--ink);">21<span class="t-h2">天</span></span>
-        <span class="t-caption" style="color:var(--ink); font-weight:700;">全国 18 城同步</span>
-      </div>
+      <aside class="speaker-notes">Riso 风格严守深钴蓝、复古陶橘与暖芥末黄三色套印灵魂，暖芥末黄色带强制使用油墨黑字，确保全线对比度达标。</aside>
+    </section>
     </main>
+  </div>
 
-    <!-- 底部地平线满版色带（零方卡片） -->
-    <footer class="horizon-band">
-      <div class="h-cell">
-        <span class="t-mono" style="color:var(--surface-fg);">01 / TARGET REACH</span>
-        <div class="t-display num">3.4×</div>
-        <span class="t-caption" style="color:var(--surface-fg); font-weight:600;">社交自传播曝光预期</span>
+  <button type="button" class="exit-preview-btn" id="exitPreviewBtn">退出终态 (E)</button>
+
+  <aside class="notes-drawer" id="notesDrawer" data-print-hide aria-label="Speaker notes">
+    <div class="t-mono" id="notesTitle" style="margin-bottom:8px;">演讲备注 · SPEAKER NOTES</div>
+    <div id="notesBody" class="t-body-sm"></div>
+  </aside>
+
+  <div class="modal-mask" id="scriptModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="scriptHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="scriptHeading">全篇通读讲稿</div>
+        <button type="button" class="modal-close" id="closeScript">关闭 (Esc)</button>
       </div>
-      <div class="h-cell">
-        <span class="t-mono" style="color:var(--surface-fg);">02 / CORE SKU</span>
-        <div class="t-display num">06<span class="t-h2"> 款</span></div>
-        <span class="t-caption" style="color:var(--surface-fg); font-weight:600;">孔版印刷限定联名杯袋</span>
+      <div id="scriptList"></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="overviewModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="overviewHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="overviewHeading">页面总览 (G)</div>
+        <button type="button" class="modal-close" id="closeOverview">关闭 (Esc)</button>
       </div>
-      <div class="h-cell">
-        <span class="t-mono" style="color:var(--surface-fg);">03 / POP-UP HUBS</span>
-        <div class="t-display num">18<span class="t-h2"> 城</span></div>
-        <span class="t-caption" style="color:var(--surface-fg); font-weight:600;">街角报刊亭快闪装置</span>
-      </div>
-      <div class="h-cell">
-        <span class="t-mono" style="color:var(--accent-fg);">ACTION CALL · 提案结论</span>
-        <div class="t-h2" style="margin-top:4px;">先造一个路人必须拍照的街头符号，再卖产品。</div>
-      </div>
-    </footer>
-  </section>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <nav class="deck-bar" id="deckBar" data-print-hide aria-label="Slide navigation">
+    <button type="button" id="prevBtn">← 上一页</button>
+    <span class="counter" id="counter" aria-live="polite">1 / 1</span>
+    <button type="button" id="nextBtn">下一页 →</button>
+    <button type="button" id="stepBtn">分步 (↓)</button>
+    <button type="button" id="notesBtn" aria-expanded="false" aria-controls="notesDrawer">讲稿 (N)</button>
+    <button type="button" id="scriptBtn">通读 (R)</button>
+    <button type="button" id="overviewBtn">总览 (G)</button>
+    <button type="button" id="exportBtn" aria-pressed="false">终态 (E)</button>
+  </nav>
+
+  <script type="application/json" id="jeffy-manifest">
+{
+  "mode": "ppt",
+  "design": "riso",
+  "title": "Riso · 复古孔版招贴风预览",
+  "evidenceTier": "internal",
+  "coreQuestion": "riso 官方视觉风格预览",
+  "ask": "供人工预览该风格构图几何与配色秩序",
+  "pages": [
+    {
+      "id": "p01",
+      "rhythm": "anchor",
+      "claim": "Riso · 复古孔版招贴风预览"
+    }
+  ]
+}
+  </script>
+  <script data-jeffy-runtime="svg-helpers">
+/**
+ * Jeffy Design v3.0 — SVG Deterministic Helpers (IIFE / UMD, zero ESM export, file:// CORS-free)
+ * Execution order: isolateDefs -> wrapLegend -> fitViewBox (<=1.15x cap) -> maskLineLabels (CTM OBB)
+ */
+(function (global) {
+  'use strict';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let maskSeq = 0;
+
+  function isRendered(svg) {
+    if (!svg || !svg.isConnected) return false;
+    const r = svg.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
+  }
+
+  function safeBBox(el) {
+    try { return el.getBBox(); } catch { return null; }
+  }
+
+  function directSvgChildren(svg, selector) {
+    return Array.from(svg.querySelectorAll(selector)).filter(el => el.closest('svg') === svg);
+  }
+
+  function ensureRootDefs(svg) {
+    let defs = Array.from(svg.children).find(c => c.tagName && c.tagName.toLowerCase() === 'defs');
+    if (!defs) {
+      defs = document.createElementNS(SVG_NS, 'defs');
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    return defs;
+  }
+
+  /** Runtime <defs> ID isolation for direct single-file multi-slide decks */
+  function isolateDuplicateDefs(root) {
+    const seen = new Set();
+    const svgs = root.querySelectorAll ? Array.from(root.querySelectorAll('svg')) : [];
+    svgs.forEach((svg, sIdx) => {
+      const defs = Array.from(svg.children).find(c => c.tagName && c.tagName.toLowerCase() === 'defs');
+      if (!defs) return;
+      const rename = new Map();
+      Array.from(defs.querySelectorAll('[id]')).forEach(node => {
+        const oldId = node.getAttribute('id');
+        if (!oldId || oldId.startsWith('jd-mask-')) return;
+        if (seen.has(oldId)) {
+          const newId = `jds${sIdx}_${oldId}`;
+          rename.set(oldId, newId);
+          node.setAttribute('id', newId);
+          seen.add(newId);
+        } else {
+          seen.add(oldId);
+        }
+      });
+      if (!rename.size) return;
+      const all = [svg, ...svg.querySelectorAll('*')];
+      for (const el of all) {
+        for (const attr of Array.from(el.attributes || [])) {
+          let v = attr.value;
+          if (!v || !v.includes('#')) continue;
+          const nv = v
+            .replace(/url\(\s*(['"]?)#([^\s)'"]+)\1\s*\)/g, (m, q, id) => rename.has(id) ? `url(#${rename.get(id)})` : m)
+            .replace(/^#([^\s]+)$/, (m, id) => rename.has(id) ? `#${rename.get(id)}` : m);
+          if (nv !== v) el.setAttribute(attr.name, nv);
+        }
+      }
+    });
+  }
+
+  /** Wrap legend items horizontally & center within maxWidth, preserving base transform & y */
+  function wrapLegend(svg, maxWidth, gapX = 16, gapY = 22) {
+    const legend = directSvgChildren(svg, '[data-legend]')[0];
+    if (!legend) return;
+    const items = Array.from(legend.querySelectorAll('[data-legend-item]')).filter(el => el.closest('svg') === svg);
+    if (!items.length) return;
+    items.forEach(el => {
+      if (el.dataset.jdOrigTransform === undefined) {
+        el.dataset.jdOrigTransform = el.getAttribute('transform') || '';
+      } else {
+        if (el.dataset.jdOrigTransform) el.setAttribute('transform', el.dataset.jdOrigTransform);
+        else el.removeAttribute('transform');
+      }
+    });
+    const boxes = items.map(el => ({ el, b: safeBBox(el) })).filter(x => x.b && x.b.width > 0);
+    if (!boxes.length) return;
+    const baseY = boxes[0].b.y;
+    const rows = [];
+    let row = [], curW = 0;
+    for (const item of boxes) {
+      const addW = row.length ? gapX + item.b.width : item.b.width;
+      if (row.length && curW + addW > maxWidth) {
+        rows.push({ items: row, total: curW });
+        row = [item];
+        curW = item.b.width;
+      } else {
+        row.push(item);
+        curW += addW;
+      }
+    }
+    if (row.length) rows.push({ items: row, total: curW });
+
+    rows.forEach((r, rIdx) => {
+      let x = Math.max(0, (maxWidth - r.total) / 2);
+      for (const { el, b } of r.items) {
+        const dx = x - b.x;
+        const dy = baseY + rIdx * gapY - b.y;
+        const orig = el.dataset.jdOrigTransform;
+        const t = `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`;
+        el.setAttribute('transform', orig ? `${orig} ${t}` : t);
+        x += b.width + gapX;
+      }
+    });
+  }
+
+  /** Expand viewBox safely (hard cap 1.15x to prevent silent text shrinking) */
+  function fitViewBox(svg, pad = 12) {
+    if (svg.dataset.jdOrigViewbox === undefined) {
+      svg.dataset.jdOrigViewbox = svg.getAttribute('viewBox') || '';
+    } else if (svg.dataset.jdOrigViewbox) {
+      svg.setAttribute('viewBox', svg.dataset.jdOrigViewbox);
+    }
+    const orig = (svg.dataset.jdOrigViewbox || '').trim().split(/[\s,]+/).map(Number);
+    const b = safeBBox(svg);
+    if (!b || b.width <= 0 || b.height <= 0) return;
+
+    let maxStroke = 2;
+    directSvgChildren(svg, '[stroke-width]').forEach(el => {
+      const sw = parseFloat(el.getAttribute('stroke-width'));
+      if (Number.isFinite(sw) && sw > maxStroke) maxStroke = sw;
+    });
+    const effPad = Math.max(pad, Math.ceil(maxStroke / 2) + 4);
+    const targetW = b.width + effPad * 2;
+    const targetH = b.height + effPad * 2;
+
+    if (orig.length === 4 && orig[2] > 0 && orig[3] > 0) {
+      const ratio = Math.max(targetW / orig[2], targetH / orig[3]);
+      if (ratio > 1.15) {
+        svg.setAttribute('data-viewbox-overflow', ratio.toFixed(2));
+        return; // Do NOT silently shrink text beyond 1.15x; let inspect.mjs flag it
+      }
+      svg.removeAttribute('data-viewbox-overflow');
+    }
+    svg.setAttribute('viewBox', `${(b.x - effPad).toFixed(1)} ${(b.y - effPad).toFixed(1)} ${targetW.toFixed(1)} ${targetH.toFixed(1)}`);
+  }
+
+  /** CTM-aware rotated OBB line-label masking (supports data-for-edge binding & grouped masks) */
+  function maskLineLabels(svg, padX = 6, padY = 4) {
+    const defs = ensureRootDefs(svg);
+    // Clean previous generated masks for true idempotency
+    Array.from(defs.querySelectorAll('mask[data-jd-gen="1"]')).forEach(m => m.remove());
+    const edges = directSvgChildren(svg, '[data-edge]');
+    const labels = directSvgChildren(svg, '[data-line-label]');
+    edges.forEach(e => {
+      if (e.dataset.jdOrigMask === undefined) e.dataset.jdOrigMask = e.getAttribute('mask') || '';
+      else if (e.dataset.jdOrigMask) e.setAttribute('mask', e.dataset.jdOrigMask);
+      else e.removeAttribute('mask');
+    });
+    if (!edges.length || !labels.length) return;
+
+    // Batch read geometries
+    const labelMeta = labels.map((el, i) => {
+      const b = safeBBox(el);
+      const r = el.getBoundingClientRect();
+      let ctm = null;
+      try { ctm = el.getScreenCTM(); } catch {}
+      return { i, el, b, r, ctm, forEdge: el.getAttribute('data-for-edge') || el.getAttribute('data-for') || '' };
+    }).filter(x => x.b && x.b.width > 0 && x.ctm);
+
+    const hasBase = !!document.querySelector('base[href]');
+    const docUrl = hasBase ? location.href.split('#')[0] : '';
+
+    const edgeMeta = edges.map(el => {
+      const b = safeBBox(el);
+      const r = el.getBoundingClientRect();
+      let ctm = null;
+      try { ctm = el.getScreenCTM(); } catch {}
+      return { el, b, r, ctm, edgeId: el.getAttribute('data-edge-id') || el.getAttribute('id') || '' };
+    }).filter(x => x.b && x.ctm);
+
+    // Apply per-edge mask using relative CTM (handles transforms & rotation accurately)
+    for (const edge of edgeMeta) {
+      let invEdge;
+      try { invEdge = edge.ctm.inverse(); } catch { continue; }
+      const hits = labelMeta.filter(l => {
+        if (l.forEdge) return l.forEdge === edge.edgeId;
+        return !(l.r.right + 2 < edge.r.left || l.r.left - 2 > edge.r.right || l.r.bottom + 2 < edge.r.top || l.r.top - 2 > edge.r.bottom);
+      });
+      if (!hits.length) continue;
+
+      const maskId = `jd-mask-${++maskSeq}`;
+      const mask = document.createElementNS(SVG_NS, 'mask');
+      mask.setAttribute('id', maskId);
+      mask.setAttribute('data-jd-gen', '1');
+      mask.setAttribute('maskUnits', 'userSpaceOnUse');
+
+      const bg = document.createElementNS(SVG_NS, 'rect');
+      bg.setAttribute('x', (edge.b.x - 200).toFixed(1));
+      bg.setAttribute('y', (edge.b.y - 200).toFixed(1));
+      bg.setAttribute('width', (edge.b.width + 400).toFixed(1));
+      bg.setAttribute('height', (edge.b.height + 400).toFixed(1));
+      bg.setAttribute('fill', '#ffffff');
+      mask.appendChild(bg);
+
+      for (const l of hits) {
+        let rel;
+        try { rel = invEdge.multiply(l.ctm); } catch { continue; }
+        const hole = document.createElementNS(SVG_NS, 'rect');
+        hole.setAttribute('x', (l.b.x - padX).toFixed(1));
+        hole.setAttribute('y', (l.b.y - padY).toFixed(1));
+        hole.setAttribute('width', (l.b.width + padX * 2).toFixed(1));
+        hole.setAttribute('height', (l.b.height + padY * 2).toFixed(1));
+        hole.setAttribute('rx', '3');
+        hole.setAttribute('fill', '#000000');
+        hole.setAttribute('transform', `matrix(${rel.a} ${rel.b} ${rel.c} ${rel.d} ${rel.e} ${rel.f})`);
+        mask.appendChild(hole);
+      }
+      defs.appendChild(mask);
+      edge.el.setAttribute('mask', `url(${docUrl}#${maskId})`);
+    }
+  }
+
+  function runImmediate(root, opts) {
+    const force = Boolean(opts && opts.force);
+    const scope = root || document;
+    isolateDuplicateDefs(scope);
+    const svgs = scope.tagName && scope.tagName.toLowerCase() === 'svg'
+      ? [scope]
+      : Array.from(scope.querySelectorAll('svg')).filter(s => !s.parentElement?.closest('svg'));
+
+    for (const svg of svgs) {
+      if (!isRendered(svg)) continue;
+      if (svg.dataset.svgFixed === '1' && !force) continue;
+      const legendW = Number(svg.getAttribute('data-legend-width') || 0);
+      if (legendW > 0) wrapLegend(svg, legendW);
+      if (svg.hasAttribute('data-fit-viewbox')) fitViewBox(svg);
+      maskLineLabels(svg);
+      svg.dataset.svgFixed = '1';
+    }
+  }
+
+  function runOn(root, opts) {
+    runImmediate(root, opts);
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))])
+        .then(() => runImmediate(root, { force: true }))
+        .catch(() => {});
+    }
+  }
+
+  // Re-calibrate when CJK unicode-range font slices finish loading
+  if (document.fonts && typeof document.fonts.addEventListener === 'function') {
+    let timer = null;
+    document.fonts.addEventListener('loadingdone', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const active = document.querySelector('.slide.active') || document;
+        runImmediate(active, { force: true });
+      }, 80);
+    });
+  }
+
+  global.JeffySvgHelpers = { runOn, wrapLegend, fitViewBox, maskLineLabels, isolateDuplicateDefs };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+    (function () {
+      const stage = document.getElementById('stage');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('counter');
+      const deckBar = document.getElementById('deckBar');
+      const notesDrawer = document.getElementById('notesDrawer');
+      const notesBody = document.getElementById('notesBody');
+      const scriptModal = document.getElementById('scriptModal');
+      const scriptList = document.getElementById('scriptList');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const notesBtn = document.getElementById('notesBtn');
+      const scriptBtn = document.getElementById('scriptBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const exitPreviewBtn = document.getElementById('exitPreviewBtn');
+
+      let manifest = {};
+      try { manifest = JSON.parse(document.getElementById('jeffy-manifest')?.textContent || '{}'); } catch {}
+
+      // Bilingual UI strings via manifest.lang
+      const isEn = /^en/i.test(String(manifest.lang || ''));
+      if (isEn) {
+        document.documentElement.lang = 'en';
+        document.getElementById('prevBtn').textContent = '← Prev';
+        document.getElementById('nextBtn').textContent = 'Next →';
+        document.getElementById('stepBtn').textContent = 'Step (↓)';
+        notesBtn.textContent = 'Notes (N)';
+        scriptBtn.textContent = 'Script (R)';
+        document.getElementById('overviewBtn').textContent = 'Grid (G)';
+        exportBtn.textContent = 'Final (E)';
+        exitPreviewBtn.textContent = 'Exit Final (E)';
+        document.getElementById('scriptHeading').textContent = 'Full Speaker Script';
+        document.getElementById('overviewHeading').textContent = 'Slide Overview (G)';
+      }
+
+      // Dynamic canvas size from first slide's data-size
+      let stageW = 1280, stageH = 720;
+      const rawSize = slides[0]?.getAttribute('data-size') || '';
+      const sm = rawSize.match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+      if (sm) {
+        stageW = Number(sm[1]) || 1280;
+        stageH = Number(sm[2]) || 720;
+      }
+      document.documentElement.style.setProperty('--stage-w', stageW + 'px');
+      document.documentElement.style.setProperty('--stage-h', stageH + 'px');
+      const pageStyle = document.getElementById('jd-page-size');
+      if (pageStyle) pageStyle.textContent = `@page { size: ${stageW}px ${stageH}px; margin: 0; }`;
+
+      // Auto-replace {{page}} / {{total}} placeholders for direct single-file decks
+      slides.forEach((s, i) => {
+        s.querySelectorAll('[data-jeffy-page]').forEach(el => { el.textContent = String(i + 1); });
+        s.querySelectorAll('[data-jeffy-total]').forEach(el => { el.textContent = String(slides.length); });
+      });
+
+      // Safe textContent speaker notes rendering (zero innerHTML XSS)
+      function renderNotesTo(container, noteEl) {
+        container.textContent = '';
+        const text = (noteEl?.textContent || '').trim();
+        if (!text) {
+          const p = document.createElement('p');
+          p.textContent = isEn ? '(No speaker notes for this slide)' : '（本页无逐字稿）';
+          container.appendChild(p);
+          return;
+        }
+        text.split(/\n{2,}/).forEach(para => {
+          const p = document.createElement('p');
+          p.textContent = para.trim();
+          container.appendChild(p);
+        });
+      }
+
+      const hasAnyNotes = slides.some(s => (s.querySelector('aside.speaker-notes')?.textContent || '').trim().length > 0);
+      if (!hasAnyNotes || manifest.clientClean) {
+        notesBtn.style.display = 'none';
+        scriptBtn.style.display = 'none';
+      }
+
+      let idx = 0;
+      let activeOverlay = null; // 'script' | 'overview' | null
+      let lastFitWasZero = false;
+
+      function setOverlay(name) {
+        activeOverlay = name;
+        scriptModal.classList.toggle('open', name === 'script');
+        overviewModal.classList.toggle('open', name === 'overview');
+        if (name === 'script') renderFullScript();
+        if (name === 'overview') renderOverview();
+      }
+
+      function fit() {
+        if (document.body.classList.contains('export-mode')) {
+          stage.style.transform = 'none';
+          return;
+        }
+        const vw = window.innerWidth, vh = window.innerHeight;
+        if (vw === 0 || vh === 0) { lastFitWasZero = true; return; }
+        const s = Math.min(vw / stageW, vh / stageH, 1);
+        stage.style.transform = `scale(${s})`;
+        if (lastFitWasZero) {
+          lastFitWasZero = false;
+          if (slides[idx]) window.JeffySvgHelpers?.runOn?.(slides[idx]);
+        }
+      }
+
+      function show(n) {
+        if (slides.length === 0) { counter.textContent = '0 / 0'; return; }
+        idx = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+        counter.textContent = `${idx + 1} / ${slides.length}`;
+        renderNotesTo(notesBody, slides[idx].querySelector('aside.speaker-notes'));
+        try { history.replaceState(null, '', '#p' + (idx + 1)); } catch {}
+        requestAnimationFrame(() => window.JeffySvgHelpers?.runOn?.(slides[idx]));
+      }
+
+      function nextStepOrSlide() {
+        if (!slides[idx]) return;
+        const hidden = Array.from(slides[idx].querySelectorAll('[data-step]:not(.is-revealed)'));
+        if (hidden.length) { hidden[0].classList.add('is-revealed'); return; }
+        show(idx + 1);
+      }
+
+      function toggleExportPreview() {
+        const entering = !document.body.classList.contains('export-mode');
+        setOverlay(null);
+        document.body.classList.toggle('export-mode', entering);
+        document.body.classList.toggle('export-preview', entering);
+        exportBtn.setAttribute('aria-pressed', String(entering));
+        fit();
+        if (entering) window.JeffySvgHelpers?.runOn?.(document, { force: true });
+      }
+
+      function renderFullScript() {
+        scriptList.textContent = '';
+        slides.forEach((s, i) => {
+          const item = document.createElement('div');
+          item.className = 'script-item';
+          const h = document.createElement('div');
+          h.className = 't-mono';
+          h.style.marginBottom = '6px';
+          const title = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          h.textContent = `P${i + 1} · ${title}`;
+          const b = document.createElement('div');
+          b.className = 't-body-sm';
+          renderNotesTo(b, s.querySelector('aside.speaker-notes'));
+          item.appendChild(h);
+          item.appendChild(b);
+          scriptList.appendChild(item);
+        });
+      }
+
+      function renderOverview() {
+        overviewGrid.textContent = '';
+        slides.forEach((s, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'overview-card';
+          if (i === idx) btn.setAttribute('aria-current', 'true');
+          const num = document.createElement('div');
+          num.className = 't-mono';
+          num.textContent = `P${String(i + 1).padStart(2, '0')}`;
+          const t = document.createElement('div');
+          t.className = 't-body-sm';
+          t.style.marginTop = '4px';
+          t.textContent = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          btn.appendChild(num);
+          btn.appendChild(t);
+          btn.onclick = () => { setOverlay(null); show(i); };
+          overviewGrid.appendChild(btn);
+        });
+      }
+
+      document.getElementById('prevBtn').onclick = () => show(idx - 1);
+      document.getElementById('nextBtn').onclick = () => show(idx + 1);
+      document.getElementById('stepBtn').onclick = nextStepOrSlide;
+      notesBtn.onclick = () => {
+        const open = notesDrawer.classList.toggle('open');
+        notesBtn.setAttribute('aria-expanded', String(open));
+      };
+      scriptBtn.onclick = () => setOverlay(activeOverlay === 'script' ? null : 'script');
+      document.getElementById('overviewBtn').onclick = () => setOverlay(activeOverlay === 'overview' ? null : 'overview');
+      document.getElementById('closeScript').onclick = () => setOverlay(null);
+      document.getElementById('closeOverview').onclick = () => setOverlay(null);
+      scriptModal.onclick = (e) => { if (e.target === scriptModal) setOverlay(null); };
+      overviewModal.onclick = (e) => { if (e.target === overviewModal) setOverlay(null); };
+      exportBtn.onclick = toggleExportPreview;
+      exitPreviewBtn.onclick = toggleExportPreview;
+
+      // Desktop-only 3s auto-hide for bottom bar
+      const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      let idleTimer = null;
+      function pokeBar() {
+        deckBar.classList.remove('is-idle');
+        if (!isFinePointer) return;
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (!notesDrawer.classList.contains('open') && !activeOverlay) deckBar.classList.add('is-idle');
+        }, 3000);
+      }
+      if (isFinePointer) {
+        window.addEventListener('pointermove', pokeBar, { passive: true });
+        pokeBar();
+      }
+
+      // Touch swipe navigation (excluding drawers/modals/scroll containers)
+      let touchStartX = 0, touchStartY = 0;
+      window.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.notes-drawer,.modal-mask,.deck-bar,[data-no-swipe]')) { touchStartX = 0; return; }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        if (!touchStartX || document.body.classList.contains('export-mode')) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        touchStartX = 0;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          show(dx < 0 ? idx + 1 : idx - 1);
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        const tag = t?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
+        if ((tag === 'BUTTON' || tag === 'A') && (e.key === ' ' || e.key === 'Enter')) return;
+        if (notesDrawer.classList.contains('open') && t?.closest?.('.notes-drawer')) return;
+
+        if (e.key === 'Escape') {
+          if (activeOverlay) { setOverlay(null); return; }
+          if (document.body.classList.contains('export-preview')) { toggleExportPreview(); return; }
+          if (notesDrawer.classList.contains('open')) { notesDrawer.classList.remove('open'); notesBtn.setAttribute('aria-expanded', 'false'); return; }
+          return;
+        }
+        if (activeOverlay) return;
+        if (e.key === 'e' || e.key === 'E') { toggleExportPreview(); return; }
+        if (document.body.classList.contains('export-mode')) return;
+
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); show(0); }
+        else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+        else if ((e.key === 'n' || e.key === 'N') && hasAnyNotes && !manifest.clientClean) {
+          const open = notesDrawer.classList.toggle('open');
+          notesBtn.setAttribute('aria-expanded', String(open));
+        }
+        else if ((e.key === 'r' || e.key === 'R') && hasAnyNotes && !manifest.clientClean) { setOverlay('script'); }
+        else if (e.key === 'g' || e.key === 'G') { setOverlay('overview'); }
+        else if (e.key === 'f' || e.key === 'F') {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      window.addEventListener('beforeprint', () => window.JeffySvgHelpers?.runOn?.(document, { force: true }));
+      window.addEventListener('resize', fit);
+      window.addEventListener('hashchange', () => {
+        const hm = location.hash.match(/^#p(\d+)$/i);
+        if (hm) show(Number(hm[1]) - 1);
+      });
+
+      const initHash = location.hash.match(/^#p(\d+)$/i);
+      fit();
+      show(initHash ? Number(initHash[1]) - 1 : 0);
+    })();
+  </script>
 </body>
 </html>

@@ -1,48 +1,48 @@
-# jeffy-design v3
+# Jeffy Design v3.0
 
-轻量级生成式视觉设计系统（Agent Skill），采用 **`modes/`（媒介） × `designs/`（单模式生成语法风格） × `patterns/`（轻量语义红线与模式卡片）** 三层正交架构，覆盖 **PPT 汇报、高清海报/信息图、可交互产品原型** 三大媒介，并内置确定性视觉体检与导出门禁。
-
-![jeffy-design v3 完整运行流程图](workflow.png)
+轻量级生成式视觉设计系统（纯 Node.js 单运行时）：覆盖 **PPT 演示文稿**、**高清海报/长图** 与 **可交互产品原型** 三大媒介，内置 8 套 YAML+CSS 单一真相源（SSOT）品牌风格与确定性组装、体检、预编译和导出工具链。
 
 ## 目录结构
 
 ```text
 jeffy-design/
-├── SKILL.md                    # 总入口（≤80 行，渐进加载路由与全局底线）
-├── modes/                      # 媒介层：画布契约、思考流、A/B/C 路由与验收
-│   ├── ppt.md                  # 1280×720 演示文稿（3 消费模式、内嵌逐字稿、分页 PDF）
-│   ├── poster.md               # 海报/战报/信息长图（3 秒钩子、静态零交互、高倍 PNG）
-│   └── product.md              # 产品原型/工作台（流式视口、多态状态机、逐态验收）
-├── designs/                    # 风格层（每套独立目录：DESIGN.md 供模型读取，preview.html/png 供人验收）
-│   ├── _template.md            # 新增风格标准模板
-│   ├── apple/                  # Apple 经典极简画廊风（DESIGN.md + preview.html/png）
-│   ├── huawei/                 # Huawei 华为内部工程胶片风（DESIGN.md + preview.html/png）
-│   ├── mckinsey/               # McKinsey 顶级咨询深蓝纸面风（DESIGN.md + preview.html/png）
-│   ├── anthropic/              # Anthropic 暖纸克制编辑风（DESIGN.md + preview.html/png）
-│   ├── linear/                 # Linear 暗色精密科技风（DESIGN.md + preview.html/png）
-│   ├── patagonia/              # Patagonia / Arc'teryx 硬核山野纪实风（DESIGN.md + preview.html/png）
-│   ├── song/                   # Song 宋韵新中式宣纸风（DESIGN.md + preview.html/png）
-│   └── riso/                   # Riso 满版复古招贴与高张力创意风（DESIGN.md + preview.html/png）
-├── patterns/                   # 模式层：不可违背的语义红线 + 精简模式卡片
-│   ├── charts.md               # 14 张经典数据图表（桑基/柱折双轴/瀑布/热力/漏斗/气泡/雷达等）
-│   ├── diagrams.md             # 分层架构、Before/After 变更对比、因果反馈环
-│   ├── flows.md                # 主干流程、跨角色泳道、时间轴/甘特、时序交互
-│   └── layout-tables.md        # 决策矩阵、KPI 指标带、Bento 网格与反 AI 味清单
-├── snippets/                   # 极简共享基础设施
-│   ├── deck-shell.html         # 演示壳体（<aside class="speaker-notes">、分步揭晓、export-mode）
-│   └── svg-helpers.js          # SVG 自动遮线（maskLineLabels）、图例换行、视区自适配
-└── scripts/                    # 确定性门禁与导出工具（需 Python Playwright + Chromium）
-    ├── inspect.mjs             # 静态 + 浏览器逐页/逐态红灯体检（0 报错门禁）
-    └── export.mjs              # 高清 PNG（2x–3x）与纯净矢量分页 PDF 导出
+├── SKILL.md                  # 渐进加载主入口（≤80 行，内置 8 行风格速查表）
+├── package.json              # 纯 Node.js 18+ 依赖（playwright-core + pdfjs-dist）
+├── modes/                    # 三大媒介工作流（ppt / poster / product）
+├── designs/                  # 8 套 SSOT 品牌风格 + _template.md 自定义模板
+│   └── <style>/{DESIGN.md, preview.html, preview.png}
+├── patterns/                 # 4 类图表与版式卡片（charts / diagrams / flows / layout-tables）
+├── snippets/                 # 壳体与运行时（deck/poster/product-shell.html, svg-helpers.js, topo-contour.svg）
+├── scripts/
+│   ├── lib/common.mjs        # SSOT 解析、OKLCH 品牌派生、CLI、Strict Network、原子写入
+│   ├── build-deck.mjs        # 安全组装器（支持 --only / --brand / --inline-local-images / --clean-client / --unpack）
+│   ├── chart-gen.mjs         # 5 类纯数学几何原地预编译器（pie/donut/radar/waterfall/sankey/gantt）
+│   ├── inspect.mjs           # 浏览器原生体检器（issues / warnings / telemetry + --static-only）
+│   └── export.mjs            # 高清 PNG / 矢量 PDF 导出与 pdfjs-dist 双源文本校验
+└── tests/
+    └── verify-skill.mjs      # 单浏览器极速双基准自动化回归守卫（正例 + 35+ 红队负例）
 ```
 
-## 快速命令
+## 快速开始
 
 ```bash
-# 1. 确定性视觉体检 + 自动逐页/逐态截图（--sizes 传入所选风格的合法字阶白名单）
-node scripts/inspect.mjs <target.html> --sizes=11,12,14,17,20,28,44,72 --shot=<preview.png>
+# 1. 安装纯 Node 轻量依赖（自动复用本机 Edge / Chrome，无需 Python 或额外下载 160MB Chromium）
+npm install
 
-# 2. 按输出扩展名导出高清 PNG（支持 --scale=2|3）或纯净分页矢量 PDF
-node scripts/export.mjs <target.html> <out.png> --scale=2
-node scripts/export.mjs <target.html> <out.pdf>
+# 2. 分块组装 PPT
+node scripts/build-deck.mjs --design huawei --slides ./slides --manifest ./manifest.json --out ./deck.html
+
+# 3. 确定性视觉体检 + 生成 1x 自审截图
+node scripts/inspect.mjs ./deck.html --shot ./preview.png
+
+# 4. 导出高清 PNG / 矢量 PDF（自动校验页数与中文文本可提取）
+node scripts/export.mjs ./deck.html ./deck.pdf
+node scripts/export.mjs ./deck.html ./deck.png --all-pages
+
+# 5. 运行全库自动化回归测试
+npm run verify
 ```
+
+## 许可
+
+MIT License

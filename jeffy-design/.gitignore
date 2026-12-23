@@ -1,5 +1,6 @@
-_deferred/
 node_modules/
+build/
 .DS_Store
 Thumbs.db
 *.log
+*.tmp

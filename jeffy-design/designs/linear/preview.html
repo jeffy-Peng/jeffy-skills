@@ -3,198 +3,838 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Linear · 暗色精密科技风 构图样页</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" />
-  <style>
-    :root {
-      --bg: #0B0C0E;             --fg: #F7F8F8;
-      --surface: #141518;        --surface-fg: #F7F8F8;
-      --muted-fg: #9BA1AA;
-      --accent: #828FFF;         --accent-fg: #0B0C0E;
-      --accent-solid: #5E6AD2;   --accent-solid-fg: #FFFFFF;
-      --border: color-mix(in srgb, var(--fg) 11%, transparent);
-      --ok: #3DD68C;             --warn: #F5A623;          --danger: #FF6B72;
-      --font-display: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
-      --radius-sm: 6px;
-      --frame-bg: color-mix(in srgb, var(--fg) 4%, var(--bg));
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--frame-bg); color: var(--fg); font-family: var(--font-body); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; -webkit-font-smoothing: antialiased; }
-    .t-display { font: 600 44px/1.10 var(--font-display); letter-spacing: -0.025em; }
-    .t-h1      { font: 600 28px/1.20 var(--font-display); letter-spacing: -0.015em; }
-    .t-h2      { font: 600 20px/1.30 var(--font-display); }
-    .t-h3      { font: 600 16px/1.35 var(--font-display); }
-    .t-body    { font: 400 14px/1.46 var(--font-body); }
-    .t-caption { font: 400 12px/1.38 var(--font-body); color: var(--muted-fg); }
-    .t-mono    { font: 500 11px/1.30 var(--font-mono); letter-spacing: 0.05em; color: var(--muted-fg); }
-    .num       { font-variant-numeric: tabular-nums; }
+  <title>Linear · 暗色精密科技风预览</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" />
+  <style id="jd-tokens">
+:root {
+  /* Tier-1 核心种子色（纯暗色单模式；--border 提至 18% 保投影仪可见度 ≥1.6:1） */
+  --bg: #0B0C0E;             --fg: #F7F8F8;            /* 冷白主墨，暗底 18.2:1 */
+  --surface: #141518;        --surface-fg: #F7F8F8;    /* 深炭精密面板 */
+  --muted-fg: #9BA1AA;                                 /* 冷银灰次级字，暗底 7.5:1 / 面板底 7.1:1 */
+  --accent: #828FFF;         --accent-fg: #0B0C0E;     /* 暗底文字/图形高亮 6.9:1 */
+  --accent-fill: #5E6AD2;    --accent-solid: #5E6AD2;  /* 实心白字按钮底（白字 4.6:1） */
+  --accent-solid-fg: #FFFFFF;
+  --accent-hover: #9AA5FF;
+  --border: color-mix(in srgb, var(--fg) 18%, transparent);
 
-    /* 精密分屏控制台骨架（贴边 1px 发丝暗线，非漂浮圆角卡片） */
+  /* 状态种子色（暗底全线 ≥5.5:1） */
+  --ok: #3DD68C;             --warn: #F5A623;          --danger: #FF6B72;
+
+  /* 5 色分类色板 */
+  --chart-1: #828FFF;        --chart-2: #38BDF8;
+  --chart-3: #3DD68C;        --chart-4: #F5A623;       --chart-5: #9BA1AA;
+
+  /* 跨平台字体栈 */
+  --font-display: "Linear Display", "Inter", "SF Pro Display", "SF Pro SC", "PingFang SC", "Segoe UI Variable Display", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter", "SF Pro Text", "SF Pro SC", "PingFang SC", "Segoe UI Variable Text", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+
+  /* 4px 模数与精密圆角 */
+  --unit: 4px;
+  --radius-sm: 6px;          --radius-md: 10px;        --radius-pill: 9999px;
+  --line-thin: 1px;          --line-strong: 2px;
+  --dur-fast: 150ms;         --dur-base: 240ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --expressive: none;
+}
+
+:root {
+  --slide-pad: 32px 44px 28px;
+  --surface-elevated: color-mix(in srgb, var(--fg) 5%, var(--surface));
+  --accent-ink: var(--accent);
+  --scrim-dark: rgba(11, 12, 14, 0.84);
+  --on-scrim: #FAF9F5;
+  --backdrop: rgba(11, 12, 14, 0.68);
+  --bg-hover: color-mix(in srgb, var(--fg) 6%, var(--surface));
+  --bg-active: color-mix(in srgb, var(--fg) 10%, var(--surface));
+  --focus-ring: color-mix(in srgb, var(--accent) 45%, transparent);
+  --disabled-bg: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --disabled-fg: color-mix(in srgb, var(--fg) 38%, var(--bg));
+}
+
+/* 统一 9 档排版类 + 暗底 Logo 适配容器 */
+.t-hero    { font: 600 60px/1.06 var(--font-display); letter-spacing: -0.03em; }
+.t-display { font: 600 44px/1.10 var(--font-display); letter-spacing: -0.025em; }
+.t-h1      { font: 600 28px/1.20 var(--font-display); letter-spacing: -0.015em; }
+.t-h2      { font: 600 20px/1.30 var(--font-display); }
+.t-h3      { font: 600 16px/1.35 var(--font-display); }
+.t-body    { font: 400 14px/1.46 var(--font-body); }
+.t-body-sm { font: 400 14px/1.40 var(--font-body); }
+.t-caption { font: 400 12px/1.38 var(--font-body); color: var(--muted-fg); }
+.t-mono    { font: 500 11px/1.30 var(--font-mono); letter-spacing: 0.05em; color: var(--muted-fg); }
+.logo-plate { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--fg) 92%, var(--bg)); }
+  </style>
+  <style id="jd-shell">
+    :root { --stage-w: 1280px; --stage-h: 720px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    .deck-viewport {
+      width: 100vw; height: 100dvh; display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--bg) 92%, var(--fg)); overflow: hidden;
+    }
+    .stage-wrapper {
+      position: relative; width: var(--stage-w); height: var(--stage-h); flex-shrink: 0;
+      transform-origin: center center; background: var(--bg);
+      outline: 1px solid var(--border); overflow: hidden;
+    }
     .slide {
-      width: 1280px; height: 720px; background: var(--bg); color: var(--fg);
-      display: grid; grid-template-columns: 300px 1fr; overflow: hidden;
-      border: 1px solid var(--border);
+      position: absolute; inset: 0; width: var(--stage-w); height: var(--stage-h);
+      background: var(--bg); color: var(--fg); overflow: hidden;
+      display: none; flex-direction: column; padding: var(--slide-pad, 36px 48px 32px);
     }
-    .rail {
-      background: var(--surface); border-right: 1px solid var(--border);
-      padding: 28px 24px; display: flex; flex-direction: column; justify-content: space-between;
+    .slide.active { display: flex; }
+    .slide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px; flex-shrink: 0; }
+    .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+    .slide-foot {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 12px;
+      padding-top: 8px; border-top: 1px solid var(--border); flex-shrink: 0;
     }
-    .rail-item {
-      padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid transparent;
-      display: flex; justify-content: space-between; align-items: center;
+    .slide [data-step] { opacity: 0; transform: translateY(8px); transition: opacity var(--dur-base, 240ms) var(--ease-out, ease), transform var(--dur-base, 240ms) var(--ease-out, ease); pointer-events: none; }
+    .slide [data-step].is-revealed { opacity: 1; transform: none; pointer-events: auto; }
+    .has-tip { position: relative; cursor: help; }
+    .has-tip .tooltip {
+      position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+      background: var(--fg); color: var(--bg); padding: 8px 12px; border-radius: var(--radius-sm, 4px);
+      font-size: 12px; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 40;
+      transition: opacity var(--dur-fast, 160ms) var(--ease-out, ease);
     }
-    .rail-item.active {
-      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-      border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+    .has-tip:hover .tooltip, .has-tip:focus-visible .tooltip { opacity: 1; }
+    aside.speaker-notes { display: none; }
+
+    /* Navigation bar — desktop auto-hides after 3s idle, touch stays toggleable */
+    .deck-bar {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90;
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px; max-width: calc(100vw - 24px);
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-pill, 9999px);
+      transition: opacity 220ms ease;
     }
-    .kbd {
-      padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px;
-      background: var(--bg); font: 500 11px/1.2 var(--font-mono); color: var(--muted-fg);
+    .deck-bar.is-idle { opacity: 0; pointer-events: none; }
+    .deck-bar:hover, .deck-bar:focus-within { opacity: 1 !important; pointer-events: auto !important; }
+    .deck-bar button {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body);
+      cursor: pointer; white-space: nowrap;
     }
-    .workspace {
-      display: grid; grid-template-rows: auto auto 1fr auto; overflow: hidden;
+    .deck-bar button:hover { background: var(--bg-hover, color-mix(in srgb, var(--fg) 8%, transparent)); }
+    .deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .deck-bar .counter { font: 600 12px/1.3 var(--font-mono); min-width: 56px; text-align: center; }
+
+    /* Notes drawer */
+    .notes-drawer {
+      position: fixed; right: 20px; bottom: 72px; width: 400px; max-width: calc(100vw - 40px); max-height: 50vh;
+      overflow-y: auto; z-index: 95; background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 16px 20px; display: none;
     }
-    .ws-top {
-      padding: 26px 36px 20px; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: flex-end;
+    .notes-drawer.open { display: block; }
+    .notes-drawer p { margin-bottom: 8px; }
+
+    /* Full-script & overview modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center;
+      background: var(--backdrop); padding: 32px;
     }
-    .metric-bar {
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      border-bottom: 1px solid var(--border);
+    .modal-mask.open { display: flex; }
+    .modal-sheet {
+      width: min(860px, 92vw); max-height: 84vh; overflow-y: auto;
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 28px 32px;
     }
-    .m-cell {
-      padding: 16px 24px; border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 4px;
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-close {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
     }
-    .m-cell:last-child { border-right: none; }
-    .chart-pane {
-      padding: 20px 36px; display: flex; flex-direction: column; justify-content: space-between;
+    .script-item { padding: 12px 0; border-top: 1px solid var(--border); }
+    .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .overview-card {
+      text-align: left; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 12px; cursor: pointer; font-family: var(--font-body);
     }
-    .ws-foot {
-      padding: 12px 36px; border-top: 1px solid var(--border); background: var(--surface);
-      display: flex; justify-content: space-between; align-items: center;
+    .overview-card[aria-current="true"] { border-color: var(--accent); outline: 1px solid var(--accent); }
+
+    /* Exit preview button (visible ONLY in interactive export-preview, NEVER in export.mjs export-mode) */
+    .exit-preview-btn {
+      display: none; position: fixed; right: 20px; top: 16px; z-index: 110;
+      background: var(--surface); color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-pill, 9999px); padding: 8px 16px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
+    }
+    body.export-preview .exit-preview-btn { display: inline-flex; }
+
+    /* Export & Print final state */
+    body.export-mode { overflow: auto; }
+    body.export-mode [data-print-hide] { display: none !important; }
+    body.export-mode .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+    body.export-mode .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; background: transparent; overflow: visible; margin: 0 auto; }
+    body.export-mode .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
+    body.export-mode .slide:last-child { page-break-after: auto; break-after: auto; }
+    body.export-mode .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
+    body.export-preview .slide { margin: 16px auto; outline: 1px solid var(--border); }
+
+    /* Notes handout print layout (--with-notes) */
+    body.export-with-notes aside.speaker-notes {
+      display: block !important; width: var(--stage-w); background: var(--bg); color: var(--fg);
+      border-top: 2px solid var(--border); padding: 24px 48px; font: 400 14px/1.6 var(--font-body);
+      page-break-after: always; break-after: page;
+    }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { height: auto; overflow: visible; }
+      [data-print-hide], .exit-preview-btn { display: none !important; }
+      .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+      .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; }
+      .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+      .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
   </style>
+  <style id="jd-page-size">@page { size: 1280px 720px; margin: 0; }</style>
+  <!-- @jeffy:custom-css:start -->
+  <style id="jd-extra">
+.kpi-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .kpi-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 20px; }
+      .console { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; flex: 1; }
+      .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+      .kv { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  </style>
+  <!-- @jeffy:custom-css:end -->
 </head>
 <body>
-  <section class="slide" data-canvas data-size="1280x720">
-    <!-- 左侧窄元数据/版本控制侧栏 -->
-    <aside class="rail">
-      <div style="display:flex; flex-direction:column; gap:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span class="t-mono" style="color:var(--fg);">SYNC ENGINE v4.2</span>
-          <span class="kbd">⌘K</span>
-        </div>
-
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <span class="t-mono" style="margin-bottom:4px;">MODULES</span>
-          <div class="rail-item active">
-            <span class="t-body" style="color:var(--accent); font-weight:600;">01 增量状态同步</span>
-            <span class="t-mono" style="color:var(--ok);">LIVE</span>
-          </div>
-          <div class="rail-item">
-            <span class="t-body" style="color:var(--muted-fg);">02 本地索引冷启动</span>
-            <span class="t-mono">120ms</span>
-          </div>
-          <div class="rail-item">
-            <span class="t-body" style="color:var(--muted-fg);">03 离线冲突合并</span>
-            <span class="t-mono">CRDT</span>
-          </div>
-          <div class="rail-item">
-            <span class="t-body" style="color:var(--muted-fg);">04 万级列表渲染</span>
-            <span class="t-mono">120fps</span>
-          </div>
-        </div>
-      </div>
-
-      <div style="border-top:1px solid var(--border); padding-top:14px; display:flex; flex-direction:column; gap:6px;">
-        <span class="t-mono">CHANGELOG · CYCLE 14</span>
-        <p class="t-caption">移除全量 JSON 快照阻塞，改用二进制差分流与后台 Worker 预热。</p>
-      </div>
-    </aside>
-
-    <!-- 右侧主控制台视区 -->
-    <main class="workspace">
-      <header class="ws-top">
+  <div class="deck-viewport">
+    <main class="stage-wrapper" id="stage" data-jeffy-viewport-scale="1">
+<!-- @jeffy:slide:p01.html -->
+<section class="slide active" data-canvas data-size="1280x720" data-rhythm="anchor">
+      <div class="slide-head">
         <div>
-          <span class="t-mono" style="color:var(--accent);">BENCHMARK · CLIENT SYNC LATENCY</span>
-          <h1 class="t-h1" style="margin-top:4px;">同步引擎重构：P99 交互延迟由 210ms 压至 38ms</h1>
+          <div class="t-mono">CYCLE 14 · SYNC ENGINE CHANGELOG</div>
+          <h1 class="t-h1" style="margin-top:4px;">同步引擎重构：冷启动降至 120ms，万级条目筛选零掉帧</h1>
         </div>
-        <span class="t-mono" style="padding:5px 10px; background:var(--accent-solid); color:var(--accent-solid-fg); border-radius:6px;">PROD VERIFIED</span>
-      </header>
-
-      <section class="metric-bar">
-        <div class="m-cell">
-          <span class="t-mono">P99 LATENCY</span>
-          <span class="t-h1 num" style="color:var(--accent);">38 ms</span>
-          <span class="t-caption" style="color:var(--ok);">-81.9% vs v3</span>
+        <span class="t-mono">⌘K · V3.0</span>
+      </div>
+      <div class="slide-body">
+        <div class="kpi-strip">
+          <div class="kpi-box"><div class="t-mono">COLD START</div><div class="t-display" style="color:var(--accent);margin-top:4px;">120ms</div></div>
+          <div class="kpi-box"><div class="t-mono">P99 QUERY</div><div class="t-display" style="margin-top:4px;">14ms</div></div>
+          <div class="kpi-box"><div class="t-mono">FRAME DROP</div><div class="t-display" style="color:var(--ok);margin-top:4px;">0.0%</div></div>
         </div>
-        <div class="m-cell">
-          <span class="t-mono">COLD START</span>
-          <span class="t-h1 num">120 ms</span>
-          <span class="t-caption">50k issues 本地就绪</span>
-        </div>
-        <div class="m-cell">
-          <span class="t-mono">FRAME DROPS</span>
-          <span class="t-h1 num" style="color:var(--ok);">0</span>
-          <span class="t-caption">筛选切换零掉帧</span>
-        </div>
-        <div class="m-cell">
-          <span class="t-mono">MEMORY DELTA</span>
-          <span class="t-h1 num">-44%</span>
-          <span class="t-caption">堆内存峰值 148 MB</span>
-        </div>
-      </section>
-
-      <section class="chart-pane">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span class="t-h3">14 周演进实测：同步引擎 P99 延迟（ms）</span>
-          <div style="display:flex; gap:16px;">
-            <span class="t-mono" style="color:var(--accent);">— v4 二进制差分流</span>
-            <span class="t-mono">--- v3 全量拉取基线</span>
+        <div class="console">
+          <div class="panel">
+            <div class="t-mono">PIPELINE STAGES</div>
+            <div class="kv t-body-sm"><span>Incremental Delta Sync</span><span class="t-mono" style="color:var(--ok);">PASS</span></div>
+            <div class="kv t-body-sm"><span>IndexedDB Read-Through</span><span class="t-mono" style="color:var(--ok);">PASS</span></div>
+            <div class="kv t-body-sm"><span>Zero-Copy Worker Diff</span><span class="t-mono" style="color:var(--accent);">ACTIVE</span></div>
+          </div>
+          <div class="panel">
+            <div class="t-mono">LATENCY REDUCTION (MS)</div>
+            <svg viewBox="0 0 520 170" width="100%" role="img" aria-label="Latency trend">
+              <line x1="36" y1="140" x2="500" y2="140" stroke="var(--border)" stroke-width="1"/>
+              <line x1="36" y1="80" x2="500" y2="80" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3"/>
+              <polyline points="48,36 160,52 272,84 384,112 480,126" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+              <circle cx="480" cy="126" r="5" fill="var(--accent)"/>
+              <text x="48" y="26" fill="var(--muted-fg)" font-size="11" font-family="var(--font-mono)">420ms</text>
+              <text x="456" y="114" fill="var(--fg)" font-size="12" font-family="var(--font-mono)">120ms</text>
+              <text x="48" y="160" fill="var(--muted-fg)" font-size="11" font-family="var(--font-mono)">W01</text>
+              <text x="266" y="160" fill="var(--muted-fg)" font-size="11" font-family="var(--font-mono)">W06</text>
+              <text x="468" y="160" fill="var(--muted-fg)" font-size="11" font-family="var(--font-mono)">W12</text>
+            </svg>
           </div>
         </div>
-
-        <svg viewBox="0 0 860 280" width="100%" height="280" role="img" aria-label="Linear 暗底延迟演进曲线">
-          <!-- 极淡发丝暗网格 -->
-          <line x1="48" y1="240" x2="836" y2="240" stroke="var(--border)" stroke-width="1"/>
-          <line x1="48" y1="180" x2="836" y2="180" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>
-          <line x1="48" y1="120" x2="836" y2="120" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>
-          <line x1="48" y1="60" x2="836" y2="60" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>
-
-          <text x="40" y="244" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">0ms</text>
-          <text x="40" y="184" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">80ms</text>
-          <text x="40" y="124" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">160ms</text>
-          <text x="40" y="64" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">240ms</text>
-
-          <!-- v3 基线 -->
-          <polyline points="68,82 220,76 372,88 524,84 676,78 820,82" fill="none" stroke="color-mix(in srgb, var(--fg) 26%, transparent)" stroke-width="1.5" stroke-dasharray="5 5"/>
-          <text x="820" y="70" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">v3 210ms</text>
-
-          <!-- v4 主角曲线 + 极轻面积 -->
-          <polygon points="68,240 68,94 220,118 372,158 524,186 676,204 820,211 820,240" fill="color-mix(in srgb, var(--accent) 14%, transparent)"/>
-          <polyline points="68,94 220,118 372,158 524,186 676,204 820,211" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-
-          <circle cx="820" cy="211" r="5" fill="var(--accent)"/>
-          <text x="820" y="196" text-anchor="end" font-size="12" font-weight="600" font-family="var(--font-mono)" fill="var(--accent)">38ms (C14)</text>
-
-          <!-- X 轴周期 -->
-          <text x="68" y="264" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">C09</text>
-          <text x="220" y="264" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">C10</text>
-          <text x="372" y="264" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">C11</text>
-          <text x="524" y="264" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">C12</text>
-          <text x="676" y="264" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--muted-fg)">C13</text>
-          <text x="820" y="264" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--fg)">C14</text>
-        </svg>
-      </section>
-
-      <footer class="ws-foot">
-        <span class="t-caption">Linear 构图几何：贴边 1px 发丝线精密分屏控制台 + 等宽指标带 + 暗底高精度曲线（零霓虹发光）</span>
-        <span class="t-mono">05 / 08</span>
-      </footer>
+      </div>
+      <div class="slide-foot"><span class="t-caption">Production telemetry · 10,000-issue workspace benchmark</span><span class="t-mono">P01 / 01</span></div>
+      <aside class="speaker-notes">暗色精密控制台采用三档微阶深灰配发丝线建立秩序，薰衣草紫蓝严格控制在主指标与主角曲线，避免大面积荧光发光。</aside>
+    </section>
     </main>
-  </section>
+  </div>
+
+  <button type="button" class="exit-preview-btn" id="exitPreviewBtn">退出终态 (E)</button>
+
+  <aside class="notes-drawer" id="notesDrawer" data-print-hide aria-label="Speaker notes">
+    <div class="t-mono" id="notesTitle" style="margin-bottom:8px;">演讲备注 · SPEAKER NOTES</div>
+    <div id="notesBody" class="t-body-sm"></div>
+  </aside>
+
+  <div class="modal-mask" id="scriptModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="scriptHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="scriptHeading">全篇通读讲稿</div>
+        <button type="button" class="modal-close" id="closeScript">关闭 (Esc)</button>
+      </div>
+      <div id="scriptList"></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="overviewModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="overviewHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="overviewHeading">页面总览 (G)</div>
+        <button type="button" class="modal-close" id="closeOverview">关闭 (Esc)</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <nav class="deck-bar" id="deckBar" data-print-hide aria-label="Slide navigation">
+    <button type="button" id="prevBtn">← 上一页</button>
+    <span class="counter" id="counter" aria-live="polite">1 / 1</span>
+    <button type="button" id="nextBtn">下一页 →</button>
+    <button type="button" id="stepBtn">分步 (↓)</button>
+    <button type="button" id="notesBtn" aria-expanded="false" aria-controls="notesDrawer">讲稿 (N)</button>
+    <button type="button" id="scriptBtn">通读 (R)</button>
+    <button type="button" id="overviewBtn">总览 (G)</button>
+    <button type="button" id="exportBtn" aria-pressed="false">终态 (E)</button>
+  </nav>
+
+  <script type="application/json" id="jeffy-manifest">
+{
+  "mode": "ppt",
+  "design": "linear",
+  "title": "Linear · 暗色精密科技风预览",
+  "evidenceTier": "internal",
+  "coreQuestion": "linear 官方视觉风格预览",
+  "ask": "供人工预览该风格构图几何与配色秩序",
+  "pages": [
+    {
+      "id": "p01",
+      "rhythm": "anchor",
+      "claim": "Linear · 暗色精密科技风预览"
+    }
+  ]
+}
+  </script>
+  <script data-jeffy-runtime="svg-helpers">
+/**
+ * Jeffy Design v3.0 — SVG Deterministic Helpers (IIFE / UMD, zero ESM export, file:// CORS-free)
+ * Execution order: isolateDefs -> wrapLegend -> fitViewBox (<=1.15x cap) -> maskLineLabels (CTM OBB)
+ */
+(function (global) {
+  'use strict';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let maskSeq = 0;
+
+  function isRendered(svg) {
+    if (!svg || !svg.isConnected) return false;
+    const r = svg.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
+  }
+
+  function safeBBox(el) {
+    try { return el.getBBox(); } catch { return null; }
+  }
+
+  function directSvgChildren(svg, selector) {
+    return Array.from(svg.querySelectorAll(selector)).filter(el => el.closest('svg') === svg);
+  }
+
+  function ensureRootDefs(svg) {
+    let defs = Array.from(svg.children).find(c => c.tagName && c.tagName.toLowerCase() === 'defs');
+    if (!defs) {
+      defs = document.createElementNS(SVG_NS, 'defs');
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    return defs;
+  }
+
+  /** Runtime <defs> ID isolation for direct single-file multi-slide decks */
+  function isolateDuplicateDefs(root) {
+    const seen = new Set();
+    const svgs = root.querySelectorAll ? Array.from(root.querySelectorAll('svg')) : [];
+    svgs.forEach((svg, sIdx) => {
+      const defs = Array.from(svg.children).find(c => c.tagName && c.tagName.toLowerCase() === 'defs');
+      if (!defs) return;
+      const rename = new Map();
+      Array.from(defs.querySelectorAll('[id]')).forEach(node => {
+        const oldId = node.getAttribute('id');
+        if (!oldId || oldId.startsWith('jd-mask-')) return;
+        if (seen.has(oldId)) {
+          const newId = `jds${sIdx}_${oldId}`;
+          rename.set(oldId, newId);
+          node.setAttribute('id', newId);
+          seen.add(newId);
+        } else {
+          seen.add(oldId);
+        }
+      });
+      if (!rename.size) return;
+      const all = [svg, ...svg.querySelectorAll('*')];
+      for (const el of all) {
+        for (const attr of Array.from(el.attributes || [])) {
+          let v = attr.value;
+          if (!v || !v.includes('#')) continue;
+          const nv = v
+            .replace(/url\(\s*(['"]?)#([^\s)'"]+)\1\s*\)/g, (m, q, id) => rename.has(id) ? `url(#${rename.get(id)})` : m)
+            .replace(/^#([^\s]+)$/, (m, id) => rename.has(id) ? `#${rename.get(id)}` : m);
+          if (nv !== v) el.setAttribute(attr.name, nv);
+        }
+      }
+    });
+  }
+
+  /** Wrap legend items horizontally & center within maxWidth, preserving base transform & y */
+  function wrapLegend(svg, maxWidth, gapX = 16, gapY = 22) {
+    const legend = directSvgChildren(svg, '[data-legend]')[0];
+    if (!legend) return;
+    const items = Array.from(legend.querySelectorAll('[data-legend-item]')).filter(el => el.closest('svg') === svg);
+    if (!items.length) return;
+    items.forEach(el => {
+      if (el.dataset.jdOrigTransform === undefined) {
+        el.dataset.jdOrigTransform = el.getAttribute('transform') || '';
+      } else {
+        if (el.dataset.jdOrigTransform) el.setAttribute('transform', el.dataset.jdOrigTransform);
+        else el.removeAttribute('transform');
+      }
+    });
+    const boxes = items.map(el => ({ el, b: safeBBox(el) })).filter(x => x.b && x.b.width > 0);
+    if (!boxes.length) return;
+    const baseY = boxes[0].b.y;
+    const rows = [];
+    let row = [], curW = 0;
+    for (const item of boxes) {
+      const addW = row.length ? gapX + item.b.width : item.b.width;
+      if (row.length && curW + addW > maxWidth) {
+        rows.push({ items: row, total: curW });
+        row = [item];
+        curW = item.b.width;
+      } else {
+        row.push(item);
+        curW += addW;
+      }
+    }
+    if (row.length) rows.push({ items: row, total: curW });
+
+    rows.forEach((r, rIdx) => {
+      let x = Math.max(0, (maxWidth - r.total) / 2);
+      for (const { el, b } of r.items) {
+        const dx = x - b.x;
+        const dy = baseY + rIdx * gapY - b.y;
+        const orig = el.dataset.jdOrigTransform;
+        const t = `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`;
+        el.setAttribute('transform', orig ? `${orig} ${t}` : t);
+        x += b.width + gapX;
+      }
+    });
+  }
+
+  /** Expand viewBox safely (hard cap 1.15x to prevent silent text shrinking) */
+  function fitViewBox(svg, pad = 12) {
+    if (svg.dataset.jdOrigViewbox === undefined) {
+      svg.dataset.jdOrigViewbox = svg.getAttribute('viewBox') || '';
+    } else if (svg.dataset.jdOrigViewbox) {
+      svg.setAttribute('viewBox', svg.dataset.jdOrigViewbox);
+    }
+    const orig = (svg.dataset.jdOrigViewbox || '').trim().split(/[\s,]+/).map(Number);
+    const b = safeBBox(svg);
+    if (!b || b.width <= 0 || b.height <= 0) return;
+
+    let maxStroke = 2;
+    directSvgChildren(svg, '[stroke-width]').forEach(el => {
+      const sw = parseFloat(el.getAttribute('stroke-width'));
+      if (Number.isFinite(sw) && sw > maxStroke) maxStroke = sw;
+    });
+    const effPad = Math.max(pad, Math.ceil(maxStroke / 2) + 4);
+    const targetW = b.width + effPad * 2;
+    const targetH = b.height + effPad * 2;
+
+    if (orig.length === 4 && orig[2] > 0 && orig[3] > 0) {
+      const ratio = Math.max(targetW / orig[2], targetH / orig[3]);
+      if (ratio > 1.15) {
+        svg.setAttribute('data-viewbox-overflow', ratio.toFixed(2));
+        return; // Do NOT silently shrink text beyond 1.15x; let inspect.mjs flag it
+      }
+      svg.removeAttribute('data-viewbox-overflow');
+    }
+    svg.setAttribute('viewBox', `${(b.x - effPad).toFixed(1)} ${(b.y - effPad).toFixed(1)} ${targetW.toFixed(1)} ${targetH.toFixed(1)}`);
+  }
+
+  /** CTM-aware rotated OBB line-label masking (supports data-for-edge binding & grouped masks) */
+  function maskLineLabels(svg, padX = 6, padY = 4) {
+    const defs = ensureRootDefs(svg);
+    // Clean previous generated masks for true idempotency
+    Array.from(defs.querySelectorAll('mask[data-jd-gen="1"]')).forEach(m => m.remove());
+    const edges = directSvgChildren(svg, '[data-edge]');
+    const labels = directSvgChildren(svg, '[data-line-label]');
+    edges.forEach(e => {
+      if (e.dataset.jdOrigMask === undefined) e.dataset.jdOrigMask = e.getAttribute('mask') || '';
+      else if (e.dataset.jdOrigMask) e.setAttribute('mask', e.dataset.jdOrigMask);
+      else e.removeAttribute('mask');
+    });
+    if (!edges.length || !labels.length) return;
+
+    // Batch read geometries
+    const labelMeta = labels.map((el, i) => {
+      const b = safeBBox(el);
+      const r = el.getBoundingClientRect();
+      let ctm = null;
+      try { ctm = el.getScreenCTM(); } catch {}
+      return { i, el, b, r, ctm, forEdge: el.getAttribute('data-for-edge') || el.getAttribute('data-for') || '' };
+    }).filter(x => x.b && x.b.width > 0 && x.ctm);
+
+    const hasBase = !!document.querySelector('base[href]');
+    const docUrl = hasBase ? location.href.split('#')[0] : '';
+
+    const edgeMeta = edges.map(el => {
+      const b = safeBBox(el);
+      const r = el.getBoundingClientRect();
+      let ctm = null;
+      try { ctm = el.getScreenCTM(); } catch {}
+      return { el, b, r, ctm, edgeId: el.getAttribute('data-edge-id') || el.getAttribute('id') || '' };
+    }).filter(x => x.b && x.ctm);
+
+    // Apply per-edge mask using relative CTM (handles transforms & rotation accurately)
+    for (const edge of edgeMeta) {
+      let invEdge;
+      try { invEdge = edge.ctm.inverse(); } catch { continue; }
+      const hits = labelMeta.filter(l => {
+        if (l.forEdge) return l.forEdge === edge.edgeId;
+        return !(l.r.right + 2 < edge.r.left || l.r.left - 2 > edge.r.right || l.r.bottom + 2 < edge.r.top || l.r.top - 2 > edge.r.bottom);
+      });
+      if (!hits.length) continue;
+
+      const maskId = `jd-mask-${++maskSeq}`;
+      const mask = document.createElementNS(SVG_NS, 'mask');
+      mask.setAttribute('id', maskId);
+      mask.setAttribute('data-jd-gen', '1');
+      mask.setAttribute('maskUnits', 'userSpaceOnUse');
+
+      const bg = document.createElementNS(SVG_NS, 'rect');
+      bg.setAttribute('x', (edge.b.x - 200).toFixed(1));
+      bg.setAttribute('y', (edge.b.y - 200).toFixed(1));
+      bg.setAttribute('width', (edge.b.width + 400).toFixed(1));
+      bg.setAttribute('height', (edge.b.height + 400).toFixed(1));
+      bg.setAttribute('fill', '#ffffff');
+      mask.appendChild(bg);
+
+      for (const l of hits) {
+        let rel;
+        try { rel = invEdge.multiply(l.ctm); } catch { continue; }
+        const hole = document.createElementNS(SVG_NS, 'rect');
+        hole.setAttribute('x', (l.b.x - padX).toFixed(1));
+        hole.setAttribute('y', (l.b.y - padY).toFixed(1));
+        hole.setAttribute('width', (l.b.width + padX * 2).toFixed(1));
+        hole.setAttribute('height', (l.b.height + padY * 2).toFixed(1));
+        hole.setAttribute('rx', '3');
+        hole.setAttribute('fill', '#000000');
+        hole.setAttribute('transform', `matrix(${rel.a} ${rel.b} ${rel.c} ${rel.d} ${rel.e} ${rel.f})`);
+        mask.appendChild(hole);
+      }
+      defs.appendChild(mask);
+      edge.el.setAttribute('mask', `url(${docUrl}#${maskId})`);
+    }
+  }
+
+  function runImmediate(root, opts) {
+    const force = Boolean(opts && opts.force);
+    const scope = root || document;
+    isolateDuplicateDefs(scope);
+    const svgs = scope.tagName && scope.tagName.toLowerCase() === 'svg'
+      ? [scope]
+      : Array.from(scope.querySelectorAll('svg')).filter(s => !s.parentElement?.closest('svg'));
+
+    for (const svg of svgs) {
+      if (!isRendered(svg)) continue;
+      if (svg.dataset.svgFixed === '1' && !force) continue;
+      const legendW = Number(svg.getAttribute('data-legend-width') || 0);
+      if (legendW > 0) wrapLegend(svg, legendW);
+      if (svg.hasAttribute('data-fit-viewbox')) fitViewBox(svg);
+      maskLineLabels(svg);
+      svg.dataset.svgFixed = '1';
+    }
+  }
+
+  function runOn(root, opts) {
+    runImmediate(root, opts);
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))])
+        .then(() => runImmediate(root, { force: true }))
+        .catch(() => {});
+    }
+  }
+
+  // Re-calibrate when CJK unicode-range font slices finish loading
+  if (document.fonts && typeof document.fonts.addEventListener === 'function') {
+    let timer = null;
+    document.fonts.addEventListener('loadingdone', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const active = document.querySelector('.slide.active') || document;
+        runImmediate(active, { force: true });
+      }, 80);
+    });
+  }
+
+  global.JeffySvgHelpers = { runOn, wrapLegend, fitViewBox, maskLineLabels, isolateDuplicateDefs };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+    (function () {
+      const stage = document.getElementById('stage');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('counter');
+      const deckBar = document.getElementById('deckBar');
+      const notesDrawer = document.getElementById('notesDrawer');
+      const notesBody = document.getElementById('notesBody');
+      const scriptModal = document.getElementById('scriptModal');
+      const scriptList = document.getElementById('scriptList');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const notesBtn = document.getElementById('notesBtn');
+      const scriptBtn = document.getElementById('scriptBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const exitPreviewBtn = document.getElementById('exitPreviewBtn');
+
+      let manifest = {};
+      try { manifest = JSON.parse(document.getElementById('jeffy-manifest')?.textContent || '{}'); } catch {}
+
+      // Bilingual UI strings via manifest.lang
+      const isEn = /^en/i.test(String(manifest.lang || ''));
+      if (isEn) {
+        document.documentElement.lang = 'en';
+        document.getElementById('prevBtn').textContent = '← Prev';
+        document.getElementById('nextBtn').textContent = 'Next →';
+        document.getElementById('stepBtn').textContent = 'Step (↓)';
+        notesBtn.textContent = 'Notes (N)';
+        scriptBtn.textContent = 'Script (R)';
+        document.getElementById('overviewBtn').textContent = 'Grid (G)';
+        exportBtn.textContent = 'Final (E)';
+        exitPreviewBtn.textContent = 'Exit Final (E)';
+        document.getElementById('scriptHeading').textContent = 'Full Speaker Script';
+        document.getElementById('overviewHeading').textContent = 'Slide Overview (G)';
+      }
+
+      // Dynamic canvas size from first slide's data-size
+      let stageW = 1280, stageH = 720;
+      const rawSize = slides[0]?.getAttribute('data-size') || '';
+      const sm = rawSize.match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+      if (sm) {
+        stageW = Number(sm[1]) || 1280;
+        stageH = Number(sm[2]) || 720;
+      }
+      document.documentElement.style.setProperty('--stage-w', stageW + 'px');
+      document.documentElement.style.setProperty('--stage-h', stageH + 'px');
+      const pageStyle = document.getElementById('jd-page-size');
+      if (pageStyle) pageStyle.textContent = `@page { size: ${stageW}px ${stageH}px; margin: 0; }`;
+
+      // Auto-replace {{page}} / {{total}} placeholders for direct single-file decks
+      slides.forEach((s, i) => {
+        s.querySelectorAll('[data-jeffy-page]').forEach(el => { el.textContent = String(i + 1); });
+        s.querySelectorAll('[data-jeffy-total]').forEach(el => { el.textContent = String(slides.length); });
+      });
+
+      // Safe textContent speaker notes rendering (zero innerHTML XSS)
+      function renderNotesTo(container, noteEl) {
+        container.textContent = '';
+        const text = (noteEl?.textContent || '').trim();
+        if (!text) {
+          const p = document.createElement('p');
+          p.textContent = isEn ? '(No speaker notes for this slide)' : '（本页无逐字稿）';
+          container.appendChild(p);
+          return;
+        }
+        text.split(/\n{2,}/).forEach(para => {
+          const p = document.createElement('p');
+          p.textContent = para.trim();
+          container.appendChild(p);
+        });
+      }
+
+      const hasAnyNotes = slides.some(s => (s.querySelector('aside.speaker-notes')?.textContent || '').trim().length > 0);
+      if (!hasAnyNotes || manifest.clientClean) {
+        notesBtn.style.display = 'none';
+        scriptBtn.style.display = 'none';
+      }
+
+      let idx = 0;
+      let activeOverlay = null; // 'script' | 'overview' | null
+      let lastFitWasZero = false;
+
+      function setOverlay(name) {
+        activeOverlay = name;
+        scriptModal.classList.toggle('open', name === 'script');
+        overviewModal.classList.toggle('open', name === 'overview');
+        if (name === 'script') renderFullScript();
+        if (name === 'overview') renderOverview();
+      }
+
+      function fit() {
+        if (document.body.classList.contains('export-mode')) {
+          stage.style.transform = 'none';
+          return;
+        }
+        const vw = window.innerWidth, vh = window.innerHeight;
+        if (vw === 0 || vh === 0) { lastFitWasZero = true; return; }
+        const s = Math.min(vw / stageW, vh / stageH, 1);
+        stage.style.transform = `scale(${s})`;
+        if (lastFitWasZero) {
+          lastFitWasZero = false;
+          if (slides[idx]) window.JeffySvgHelpers?.runOn?.(slides[idx]);
+        }
+      }
+
+      function show(n) {
+        if (slides.length === 0) { counter.textContent = '0 / 0'; return; }
+        idx = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+        counter.textContent = `${idx + 1} / ${slides.length}`;
+        renderNotesTo(notesBody, slides[idx].querySelector('aside.speaker-notes'));
+        try { history.replaceState(null, '', '#p' + (idx + 1)); } catch {}
+        requestAnimationFrame(() => window.JeffySvgHelpers?.runOn?.(slides[idx]));
+      }
+
+      function nextStepOrSlide() {
+        if (!slides[idx]) return;
+        const hidden = Array.from(slides[idx].querySelectorAll('[data-step]:not(.is-revealed)'));
+        if (hidden.length) { hidden[0].classList.add('is-revealed'); return; }
+        show(idx + 1);
+      }
+
+      function toggleExportPreview() {
+        const entering = !document.body.classList.contains('export-mode');
+        setOverlay(null);
+        document.body.classList.toggle('export-mode', entering);
+        document.body.classList.toggle('export-preview', entering);
+        exportBtn.setAttribute('aria-pressed', String(entering));
+        fit();
+        if (entering) window.JeffySvgHelpers?.runOn?.(document, { force: true });
+      }
+
+      function renderFullScript() {
+        scriptList.textContent = '';
+        slides.forEach((s, i) => {
+          const item = document.createElement('div');
+          item.className = 'script-item';
+          const h = document.createElement('div');
+          h.className = 't-mono';
+          h.style.marginBottom = '6px';
+          const title = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          h.textContent = `P${i + 1} · ${title}`;
+          const b = document.createElement('div');
+          b.className = 't-body-sm';
+          renderNotesTo(b, s.querySelector('aside.speaker-notes'));
+          item.appendChild(h);
+          item.appendChild(b);
+          scriptList.appendChild(item);
+        });
+      }
+
+      function renderOverview() {
+        overviewGrid.textContent = '';
+        slides.forEach((s, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'overview-card';
+          if (i === idx) btn.setAttribute('aria-current', 'true');
+          const num = document.createElement('div');
+          num.className = 't-mono';
+          num.textContent = `P${String(i + 1).padStart(2, '0')}`;
+          const t = document.createElement('div');
+          t.className = 't-body-sm';
+          t.style.marginTop = '4px';
+          t.textContent = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          btn.appendChild(num);
+          btn.appendChild(t);
+          btn.onclick = () => { setOverlay(null); show(i); };
+          overviewGrid.appendChild(btn);
+        });
+      }
+
+      document.getElementById('prevBtn').onclick = () => show(idx - 1);
+      document.getElementById('nextBtn').onclick = () => show(idx + 1);
+      document.getElementById('stepBtn').onclick = nextStepOrSlide;
+      notesBtn.onclick = () => {
+        const open = notesDrawer.classList.toggle('open');
+        notesBtn.setAttribute('aria-expanded', String(open));
+      };
+      scriptBtn.onclick = () => setOverlay(activeOverlay === 'script' ? null : 'script');
+      document.getElementById('overviewBtn').onclick = () => setOverlay(activeOverlay === 'overview' ? null : 'overview');
+      document.getElementById('closeScript').onclick = () => setOverlay(null);
+      document.getElementById('closeOverview').onclick = () => setOverlay(null);
+      scriptModal.onclick = (e) => { if (e.target === scriptModal) setOverlay(null); };
+      overviewModal.onclick = (e) => { if (e.target === overviewModal) setOverlay(null); };
+      exportBtn.onclick = toggleExportPreview;
+      exitPreviewBtn.onclick = toggleExportPreview;
+
+      // Desktop-only 3s auto-hide for bottom bar
+      const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      let idleTimer = null;
+      function pokeBar() {
+        deckBar.classList.remove('is-idle');
+        if (!isFinePointer) return;
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (!notesDrawer.classList.contains('open') && !activeOverlay) deckBar.classList.add('is-idle');
+        }, 3000);
+      }
+      if (isFinePointer) {
+        window.addEventListener('pointermove', pokeBar, { passive: true });
+        pokeBar();
+      }
+
+      // Touch swipe navigation (excluding drawers/modals/scroll containers)
+      let touchStartX = 0, touchStartY = 0;
+      window.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.notes-drawer,.modal-mask,.deck-bar,[data-no-swipe]')) { touchStartX = 0; return; }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        if (!touchStartX || document.body.classList.contains('export-mode')) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        touchStartX = 0;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          show(dx < 0 ? idx + 1 : idx - 1);
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        const tag = t?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
+        if ((tag === 'BUTTON' || tag === 'A') && (e.key === ' ' || e.key === 'Enter')) return;
+        if (notesDrawer.classList.contains('open') && t?.closest?.('.notes-drawer')) return;
+
+        if (e.key === 'Escape') {
+          if (activeOverlay) { setOverlay(null); return; }
+          if (document.body.classList.contains('export-preview')) { toggleExportPreview(); return; }
+          if (notesDrawer.classList.contains('open')) { notesDrawer.classList.remove('open'); notesBtn.setAttribute('aria-expanded', 'false'); return; }
+          return;
+        }
+        if (activeOverlay) return;
+        if (e.key === 'e' || e.key === 'E') { toggleExportPreview(); return; }
+        if (document.body.classList.contains('export-mode')) return;
+
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); show(0); }
+        else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+        else if ((e.key === 'n' || e.key === 'N') && hasAnyNotes && !manifest.clientClean) {
+          const open = notesDrawer.classList.toggle('open');
+          notesBtn.setAttribute('aria-expanded', String(open));
+        }
+        else if ((e.key === 'r' || e.key === 'R') && hasAnyNotes && !manifest.clientClean) { setOverlay('script'); }
+        else if (e.key === 'g' || e.key === 'G') { setOverlay('overview'); }
+        else if (e.key === 'f' || e.key === 'F') {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      window.addEventListener('beforeprint', () => window.JeffySvgHelpers?.runOn?.(document, { force: true }));
+      window.addEventListener('resize', fit);
+      window.addEventListener('hashchange', () => {
+        const hm = location.hash.match(/^#p(\d+)$/i);
+        if (hm) show(Number(hm[1]) - 1);
+      });
+
+      const initHash = location.hash.match(/^#p(\d+)$/i);
+      fit();
+      show(initHash ? Number(initHash[1]) - 1 : 0);
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,17 @@
+{
+  "name": "jeffy-design",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lightweight generative visual design system (PPT, Poster, Product) with deterministic build, inspect, and export toolchain.",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "verify": "node tests/verify-skill.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^4.10.38",
+    "playwright-core": "^1.50.0"
+  }
+}

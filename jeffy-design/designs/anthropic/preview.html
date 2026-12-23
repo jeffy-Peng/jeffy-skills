@@ -3,117 +3,555 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anthropic · 暖纸克制编辑风 构图样页</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;600&family=Noto+Serif+SC:wght@500;600&family=Source+Serif+4:wght@500;600&display=swap" />
-  <style>
-    :root {
-      --bg: #FAF9F5;             --fg: #141413;
-      --surface: #F0EFE7;        --surface-fg: #141413;
-      --muted-fg: #5E5D59;
-      --accent: #A84A28;         --accent-fg: #FAF9F5;
-      --border: color-mix(in srgb, var(--fg) 14%, transparent);
-      --font-display: "Source Serif 4", Georgia, "Noto Serif SC", "Songti SC", serif;
-      --font-body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --font-mono: "SF Mono", "JetBrains Mono", monospace;
-      --frame-bg: color-mix(in srgb, var(--fg) 10%, var(--bg));
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--frame-bg); color: var(--fg); font-family: var(--font-body); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; -webkit-font-smoothing: antialiased; }
-    .t-display { font: 500 42px/1.16 var(--font-display); }
-    .t-h1      { font: 600 28px/1.26 var(--font-display); }
-    .t-h2      { font: 600 20px/1.34 var(--font-display); }
-    .t-h3      { font: 600 16px/1.38 var(--font-body); }
-    .t-body    { font: 400 14px/1.58 var(--font-body); }
-    .t-caption { font: 400 12px/1.42 var(--font-body); color: var(--muted-fg); }
-    .t-mono    { font: 500 11px/1.30 var(--font-mono); letter-spacing: 0.05em; color: var(--muted-fg); }
+  <title>Anthropic · 暖纸克制编辑风预览</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Source+Serif+4:wght@500;600;700&display=swap" />
+  <style id="jd-tokens">
+:root {
+  /* Tier-1 核心种子色（暖象牙纸 + 燕麦浅卡 + 暖炭黑墨） */
+  --bg: #FAF9F5;             --fg: #141413;            /* 暖炭黑，暖纸底 17.6:1 */
+  --surface: #F0EFE7;        --surface-fg: #141413;    /* 燕麦浅卡 */
+  --muted-fg: #595853;                                 /* 暖石板灰，暖纸底 6.8:1 / 燕麦底 6.2:1 */
+  --accent: #9C4221;         --accent-fg: #FAF9F5;     /* 深陶土赤褐，暖纸底 6.1:1 / 燕麦底 5.6:1 / 6%浅底 5.2:1 */
+  --accent-hover: #7D3318;
+  --border: color-mix(in srgb, var(--fg) 15%, transparent);
 
+  /* 状态种子色（拉开与陶土主色的明度/色相，全线 ≥4.5:1） */
+  --ok: #216138;             --warn: #7A4B00;          --danger: #A61B29;
+
+  /* 5 色分类色板（全线 ≥4.5:1 on 暖纸/燕麦底） */
+  --chart-1: #9C4221;        --chart-2: #141413;
+  --chart-3: #216138;        --chart-4: #2F506B;       --chart-5: #595853;
+
+  /* 跨平台字体栈（Windows 离线 Cambria 排 Georgia 前防折行膨胀） */
+  --font-display: "Anthropic Serif", "Source Serif 4", "Cambria", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Microsoft YaHei", serif;
+  --font-body: "Anthropic Sans", "Inter", "Segoe UI Variable Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Consolas, Menlo, monospace;
+
+  /* 4px 模数与温润圆角 */
+  --unit: 4px;
+  --radius-sm: 6px;          --radius-md: 12px;        --radius-pill: 9999px;
+  --line-thin: 1px;          --line-strong: 2px;
+  --dur-fast: 160ms;         --dur-base: 260ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --expressive: none;
+}
+
+:root {
+  --slide-pad: 40px 56px 32px;
+  --surface-elevated: color-mix(in srgb, var(--bg) 50%, var(--surface));
+  --accent-ink: var(--accent);
+  --accent-fill: var(--accent);
+  --scrim-dark: rgba(11, 12, 14, 0.84);
+  --on-scrim: #FAF9F5;
+  --backdrop: rgba(11, 12, 14, 0.68);
+  --bg-hover: color-mix(in srgb, var(--fg) 6%, var(--surface));
+  --bg-active: color-mix(in srgb, var(--fg) 10%, var(--surface));
+  --focus-ring: color-mix(in srgb, var(--accent) 45%, transparent);
+  --disabled-bg: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --disabled-fg: color-mix(in srgb, var(--fg) 38%, var(--bg));
+}
+
+/* 统一 9 档排版类 */
+.t-hero    { font: 500 60px/1.10 var(--font-display); }
+.t-display { font: 500 42px/1.14 var(--font-display); }
+.t-h1      { font: 600 28px/1.24 var(--font-display); }
+.t-h2      { font: 600 20px/1.32 var(--font-display); }
+.t-h3      { font: 600 16px/1.38 var(--font-body); }
+.t-body    { font: 400 14px/1.54 var(--font-body); }
+.t-body-sm { font: 400 14px/1.42 var(--font-body); }
+.t-caption { font: 400 12px/1.42 var(--font-body); color: var(--muted-fg); }
+.t-mono    { font: 500 11px/1.30 var(--font-mono); letter-spacing: 0.05em; color: var(--muted-fg); }
+  </style>
+  <style id="jd-shell">
+    :root { --stage-w: 1280px; --stage-h: 720px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    .deck-viewport {
+      width: 100vw; height: 100dvh; display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--bg) 92%, var(--fg)); overflow: hidden;
+    }
+    .stage-wrapper {
+      position: relative; width: var(--stage-w); height: var(--stage-h); flex-shrink: 0;
+      transform-origin: center center; background: var(--bg);
+      outline: 1px solid var(--border); overflow: hidden;
+    }
     .slide {
-      width: 1280px; height: 720px; background: var(--bg); color: var(--fg);
-      padding: 44px 60px 36px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+      position: absolute; inset: 0; width: var(--stage-w); height: var(--stage-h);
+      background: var(--bg); color: var(--fg); overflow: hidden;
+      display: none; flex-direction: column; padding: var(--slide-pad, 36px 48px 32px);
     }
-    /* 打破“3个并排燕麦卡”，改用杂志书籍左窄右宽双栏 + 水平细线编排流 */
-    .book-grid {
-      flex: 1; display: grid; grid-template-columns: 340px 1fr; gap: 56px; margin: 16px 0 12px; min-height: 0;
+    .slide.active { display: flex; }
+    .slide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px; flex-shrink: 0; }
+    .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+    .slide-foot {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 12px;
+      padding-top: 8px; border-top: 1px solid var(--border); flex-shrink: 0;
     }
-    .left-margin {
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding-right: 36px; border-right: 1px solid var(--border);
+    .slide [data-step] { opacity: 0; transform: translateY(8px); transition: opacity var(--dur-base, 240ms) var(--ease-out, ease), transform var(--dur-base, 240ms) var(--ease-out, ease); pointer-events: none; }
+    .slide [data-step].is-revealed { opacity: 1; transform: none; pointer-events: auto; }
+    .has-tip { position: relative; cursor: help; }
+    .has-tip .tooltip {
+      position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+      background: var(--fg); color: var(--bg); padding: 8px 12px; border-radius: var(--radius-sm, 4px);
+      font-size: 12px; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 40;
+      transition: opacity var(--dur-fast, 160ms) var(--ease-out, ease);
     }
-    .pull-quote {
-      border-top: 2px solid var(--accent); padding-top: 18px;
-      display: flex; flex-direction: column; gap: 12px;
+    .has-tip:hover .tooltip, .has-tip:focus-visible .tooltip { opacity: 1; }
+    aside.speaker-notes { display: none; }
+
+    /* Navigation bar — desktop auto-hides after 3s idle, touch stays toggleable */
+    .deck-bar {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90;
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px; max-width: calc(100vw - 24px);
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-pill, 9999px);
+      transition: opacity 220ms ease;
     }
-    .right-essay {
-      display: flex; flex-direction: column; justify-content: space-between;
+    .deck-bar.is-idle { opacity: 0; pointer-events: none; }
+    .deck-bar:hover, .deck-bar:focus-within { opacity: 1 !important; pointer-events: auto !important; }
+    .deck-bar button {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body);
+      cursor: pointer; white-space: nowrap;
     }
-    .rule-row {
-      border-top: 1px solid var(--border); padding: 16px 0;
-      display: grid; grid-template-columns: 148px 1fr; gap: 24px; align-items: baseline;
+    .deck-bar button:hover { background: var(--bg-hover, color-mix(in srgb, var(--fg) 8%, transparent)); }
+    .deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .deck-bar .counter { font: 600 12px/1.3 var(--font-mono); min-width: 56px; text-align: center; }
+
+    /* Notes drawer */
+    .notes-drawer {
+      position: fixed; right: 20px; bottom: 72px; width: 400px; max-width: calc(100vw - 40px); max-height: 50vh;
+      overflow-y: auto; z-index: 95; background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 16px 20px; display: none;
+    }
+    .notes-drawer.open { display: block; }
+    .notes-drawer p { margin-bottom: 8px; }
+
+    /* Full-script & overview modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center;
+      background: var(--backdrop); padding: 32px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-sheet {
+      width: min(860px, 92vw); max-height: 84vh; overflow-y: auto;
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 28px 32px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-close {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
+    }
+    .script-item { padding: 12px 0; border-top: 1px solid var(--border); }
+    .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .overview-card {
+      text-align: left; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 12px; cursor: pointer; font-family: var(--font-body);
+    }
+    .overview-card[aria-current="true"] { border-color: var(--accent); outline: 1px solid var(--accent); }
+
+    /* Exit preview button (visible ONLY in interactive export-preview, NEVER in export.mjs export-mode) */
+    .exit-preview-btn {
+      display: none; position: fixed; right: 20px; top: 16px; z-index: 110;
+      background: var(--surface); color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-pill, 9999px); padding: 8px 16px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
+    }
+    body.export-preview .exit-preview-btn { display: inline-flex; }
+
+    /* Export & Print final state */
+    body.export-mode { overflow: auto; }
+    body.export-mode [data-print-hide] { display: none !important; }
+    body.export-mode .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+    body.export-mode .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; background: transparent; overflow: visible; margin: 0 auto; }
+    body.export-mode .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
+    body.export-mode .slide:last-child { page-break-after: auto; break-after: auto; }
+    body.export-mode .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
+    body.export-preview .slide { margin: 16px auto; outline: 1px solid var(--border); }
+
+    /* Notes handout print layout (--with-notes) */
+    body.export-with-notes aside.speaker-notes {
+      display: block !important; width: var(--stage-w); background: var(--bg); color: var(--fg);
+      border-top: 2px solid var(--border); padding: 24px 48px; font: 400 14px/1.6 var(--font-body);
+      page-break-after: always; break-after: page;
+    }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { height: auto; overflow: visible; }
+      [data-print-hide], .exit-preview-btn { display: none !important; }
+      .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+      .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; }
+      .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+      .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
   </style>
+  <style id="jd-page-size">@page { size: 1280px 720px; margin: 0; }</style>
+  <!-- @jeffy:custom-css:start -->
+  <style id="jd-extra">
+.ed-grid { display: grid; grid-template-columns: 0.9fr 2fr; gap: 40px; flex: 1; }
+      .ed-col { border-top: 1px solid var(--border); padding-top: 20px; display: flex; flex-direction: column; gap: 16px; }
+      .row-item { padding: 16px 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 140px 1fr; gap: 16px; }
+  </style>
+  <!-- @jeffy:custom-css:end -->
 </head>
 <body>
-  <section class="slide" data-canvas data-size="1280x720">
-    <header style="display:flex; justify-content:space-between; align-items:center;">
-      <span class="t-mono">RESEARCH NOTE · 02 / EVALUATION METHODOLOGY</span>
-      <span class="t-mono">EDITORIAL TWO-COLUMN · ZERO CARD GRID</span>
-    </header>
-
-    <main class="book-grid">
-      <!-- 左 30%：书籍拉页引语与边界披露 -->
-      <aside class="left-margin">
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <span class="t-mono" style="color:var(--accent);">CORE THESIS</span>
-          <h1 class="t-display">把重复校对交给脚本，把判断留给人。</h1>
-        </div>
-
-        <div class="pull-quote">
-          <p class="t-h2" style="color:var(--fg);">“当我们不再试图用提示词穷举所有细节，系统反而在陌生题材上表现得更稳健。”</p>
-          <span class="t-caption">—— 来自 140 份跨行业长文与汇报样本的实测复盘</span>
-        </div>
-      </aside>
-
-      <!-- 右 70%：无封闭卡片，直接用水平细线在暖象牙纸面上呼吸 -->
-      <div class="right-essay">
-        <p class="t-body" style="color:var(--muted-fg); max-width:660px;">在过去六个月的评测中，单纯堆砌长篇规则清单不仅消耗上下文，还导致模型在排版与事实核查之间顾此失彼。我们将设计系统拆解为三个可验证的轻量层：</p>
-
+  <div class="deck-viewport">
+    <main class="stage-wrapper" id="stage" data-jeffy-viewport-scale="1">
+<!-- @jeffy:slide:p01.html -->
+<section class="slide active" data-canvas data-size="1280x720" data-rhythm="anchor">
+      <div class="slide-head">
         <div>
-          <div class="rule-row">
-            <span class="t-mono" style="color:var(--accent);">01 · PROVENANCE</span>
-            <div>
-              <div class="t-h3">一手信源先行与反证检索</div>
-              <p class="t-body" style="color:var(--muted-fg); margin-top:4px;">关键统计数字必须标注年份与官方口径；无法核实的二手转述直接剔除，不以模糊估算充数。</p>
-            </div>
-          </div>
-
-          <div class="rule-row">
-            <span class="t-mono" style="color:var(--fg);">02 · DETERMINISM</span>
-            <div>
-              <div class="t-h3">确定性体检替代主观目测</div>
-              <p class="t-body" style="color:var(--muted-fg); margin-top:4px;">对比度、字号白名单、文本碰撞与容器溢出全部由无头浏览器实测拦截，把人工复核留给叙事与审美。</p>
-            </div>
-          </div>
-
-          <div class="rule-row" style="border-bottom:1px solid var(--border);">
-            <span class="t-mono" style="color:var(--fg);">03 · LIMITATION</span>
-            <div>
-              <div class="t-h3">坦诚披露边界与已知局限</div>
-              <p class="t-body" style="color:var(--muted-fg); margin-top:4px;">当前方法论适用于逻辑推演与深度汇报；高度依赖手绘插画的儿童绘本场景仍建议交由专业视觉设计师主导。</p>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px;">
-          <span class="t-caption">实测样本：N = 140 份演示文稿 ｜ 返工轮次中位数由 4.2 轮降至 1.3 轮</span>
-          <span class="t-mono" style="color:var(--accent);">-69% REWORK</span>
+          <div class="t-mono">RESEARCH NOTE · 01</div>
+          <h1 class="t-display" style="margin-top:8px;">把重复校对交回确定性脚本，团队把时间留给结构判断</h1>
         </div>
       </div>
+      <div class="slide-body">
+        <div class="ed-grid">
+          <div class="ed-col">
+            <div class="t-mono" style="color:var(--accent);">CORE HYPOTHESIS</div>
+            <p class="t-h2">“可读性与口径一致不是审美观，而是可验证的工程底线。”</p>
+            <p class="t-caption">基于 200 份跨团队研究报告样本的返工归因统计。</p>
+          </div>
+          <div class="ed-col">
+            <div class="row-item"><div class="t-h3">1. 单源真相</div><p class="t-body">设计变量与字号白名单只写一处，脚本自动读取，消除文档与代码之间的隐性漂移。</p></div>
+            <div class="row-item"><div class="t-h3">2. 边界透明</div><p class="t-body">坦诚标出样本口径、离线降级与已知局限，不在结论页省略影响判断的前提条件。</p></div>
+            <div class="row-item"><div class="t-h3">3. 留白呼吸</div><p class="t-body">用暖象牙纸与水平细线替代密集方卡片，让读者的注意力停留在因果论证本身。</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span class="t-caption">注：内部方法论样本 n=200，统计周期 2026H1</span><span class="t-mono">P01 / 01</span></div>
+      <aside class="speaker-notes">暖纸编辑风通过左窄右宽的书籍双栏与水平细线营造安静的论文阅读感，陶土色仅用于唯一核心标签点睛。</aside>
+    </section>
     </main>
+  </div>
 
-    <footer style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:10px;">
-      <span class="t-caption">Anthropic 构图几何：左窄右宽书籍双栏 + Pull Quote 拉页引语 + 水平细线编排流（彻底告别 3 个并排燕麦卡）</span>
-      <span class="t-mono">02 / 08</span>
-    </footer>
-  </section>
+  <button type="button" class="exit-preview-btn" id="exitPreviewBtn">退出终态 (E)</button>
+
+  <aside class="notes-drawer" id="notesDrawer" data-print-hide aria-label="Speaker notes">
+    <div class="t-mono" id="notesTitle" style="margin-bottom:8px;">演讲备注 · SPEAKER NOTES</div>
+    <div id="notesBody" class="t-body-sm"></div>
+  </aside>
+
+  <div class="modal-mask" id="scriptModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="scriptHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="scriptHeading">全篇通读讲稿</div>
+        <button type="button" class="modal-close" id="closeScript">关闭 (Esc)</button>
+      </div>
+      <div id="scriptList"></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="overviewModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="overviewHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="overviewHeading">页面总览 (G)</div>
+        <button type="button" class="modal-close" id="closeOverview">关闭 (Esc)</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <nav class="deck-bar" id="deckBar" data-print-hide aria-label="Slide navigation">
+    <button type="button" id="prevBtn">← 上一页</button>
+    <span class="counter" id="counter" aria-live="polite">1 / 1</span>
+    <button type="button" id="nextBtn">下一页 →</button>
+    <button type="button" id="stepBtn">分步 (↓)</button>
+    <button type="button" id="notesBtn" aria-expanded="false" aria-controls="notesDrawer">讲稿 (N)</button>
+    <button type="button" id="scriptBtn">通读 (R)</button>
+    <button type="button" id="overviewBtn">总览 (G)</button>
+    <button type="button" id="exportBtn" aria-pressed="false">终态 (E)</button>
+  </nav>
+
+  <script type="application/json" id="jeffy-manifest">
+{
+  "mode": "ppt",
+  "design": "anthropic",
+  "title": "Anthropic · 暖纸克制编辑风预览",
+  "evidenceTier": "internal",
+  "coreQuestion": "anthropic 官方视觉风格预览",
+  "ask": "供人工预览该风格构图几何与配色秩序",
+  "pages": [
+    {
+      "id": "p01",
+      "rhythm": "anchor",
+      "claim": "Anthropic · 暖纸克制编辑风预览"
+    }
+  ]
+}
+  </script>
+  
+  <script>
+    (function () {
+      const stage = document.getElementById('stage');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('counter');
+      const deckBar = document.getElementById('deckBar');
+      const notesDrawer = document.getElementById('notesDrawer');
+      const notesBody = document.getElementById('notesBody');
+      const scriptModal = document.getElementById('scriptModal');
+      const scriptList = document.getElementById('scriptList');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const notesBtn = document.getElementById('notesBtn');
+      const scriptBtn = document.getElementById('scriptBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const exitPreviewBtn = document.getElementById('exitPreviewBtn');
+
+      let manifest = {};
+      try { manifest = JSON.parse(document.getElementById('jeffy-manifest')?.textContent || '{}'); } catch {}
+
+      // Bilingual UI strings via manifest.lang
+      const isEn = /^en/i.test(String(manifest.lang || ''));
+      if (isEn) {
+        document.documentElement.lang = 'en';
+        document.getElementById('prevBtn').textContent = '← Prev';
+        document.getElementById('nextBtn').textContent = 'Next →';
+        document.getElementById('stepBtn').textContent = 'Step (↓)';
+        notesBtn.textContent = 'Notes (N)';
+        scriptBtn.textContent = 'Script (R)';
+        document.getElementById('overviewBtn').textContent = 'Grid (G)';
+        exportBtn.textContent = 'Final (E)';
+        exitPreviewBtn.textContent = 'Exit Final (E)';
+        document.getElementById('scriptHeading').textContent = 'Full Speaker Script';
+        document.getElementById('overviewHeading').textContent = 'Slide Overview (G)';
+      }
+
+      // Dynamic canvas size from first slide's data-size
+      let stageW = 1280, stageH = 720;
+      const rawSize = slides[0]?.getAttribute('data-size') || '';
+      const sm = rawSize.match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+      if (sm) {
+        stageW = Number(sm[1]) || 1280;
+        stageH = Number(sm[2]) || 720;
+      }
+      document.documentElement.style.setProperty('--stage-w', stageW + 'px');
+      document.documentElement.style.setProperty('--stage-h', stageH + 'px');
+      const pageStyle = document.getElementById('jd-page-size');
+      if (pageStyle) pageStyle.textContent = `@page { size: ${stageW}px ${stageH}px; margin: 0; }`;
+
+      // Auto-replace {{page}} / {{total}} placeholders for direct single-file decks
+      slides.forEach((s, i) => {
+        s.querySelectorAll('[data-jeffy-page]').forEach(el => { el.textContent = String(i + 1); });
+        s.querySelectorAll('[data-jeffy-total]').forEach(el => { el.textContent = String(slides.length); });
+      });
+
+      // Safe textContent speaker notes rendering (zero innerHTML XSS)
+      function renderNotesTo(container, noteEl) {
+        container.textContent = '';
+        const text = (noteEl?.textContent || '').trim();
+        if (!text) {
+          const p = document.createElement('p');
+          p.textContent = isEn ? '(No speaker notes for this slide)' : '（本页无逐字稿）';
+          container.appendChild(p);
+          return;
+        }
+        text.split(/\n{2,}/).forEach(para => {
+          const p = document.createElement('p');
+          p.textContent = para.trim();
+          container.appendChild(p);
+        });
+      }
+
+      const hasAnyNotes = slides.some(s => (s.querySelector('aside.speaker-notes')?.textContent || '').trim().length > 0);
+      if (!hasAnyNotes || manifest.clientClean) {
+        notesBtn.style.display = 'none';
+        scriptBtn.style.display = 'none';
+      }
+
+      let idx = 0;
+      let activeOverlay = null; // 'script' | 'overview' | null
+      let lastFitWasZero = false;
+
+      function setOverlay(name) {
+        activeOverlay = name;
+        scriptModal.classList.toggle('open', name === 'script');
+        overviewModal.classList.toggle('open', name === 'overview');
+        if (name === 'script') renderFullScript();
+        if (name === 'overview') renderOverview();
+      }
+
+      function fit() {
+        if (document.body.classList.contains('export-mode')) {
+          stage.style.transform = 'none';
+          return;
+        }
+        const vw = window.innerWidth, vh = window.innerHeight;
+        if (vw === 0 || vh === 0) { lastFitWasZero = true; return; }
+        const s = Math.min(vw / stageW, vh / stageH, 1);
+        stage.style.transform = `scale(${s})`;
+        if (lastFitWasZero) {
+          lastFitWasZero = false;
+          if (slides[idx]) window.JeffySvgHelpers?.runOn?.(slides[idx]);
+        }
+      }
+
+      function show(n) {
+        if (slides.length === 0) { counter.textContent = '0 / 0'; return; }
+        idx = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+        counter.textContent = `${idx + 1} / ${slides.length}`;
+        renderNotesTo(notesBody, slides[idx].querySelector('aside.speaker-notes'));
+        try { history.replaceState(null, '', '#p' + (idx + 1)); } catch {}
+        requestAnimationFrame(() => window.JeffySvgHelpers?.runOn?.(slides[idx]));
+      }
+
+      function nextStepOrSlide() {
+        if (!slides[idx]) return;
+        const hidden = Array.from(slides[idx].querySelectorAll('[data-step]:not(.is-revealed)'));
+        if (hidden.length) { hidden[0].classList.add('is-revealed'); return; }
+        show(idx + 1);
+      }
+
+      function toggleExportPreview() {
+        const entering = !document.body.classList.contains('export-mode');
+        setOverlay(null);
+        document.body.classList.toggle('export-mode', entering);
+        document.body.classList.toggle('export-preview', entering);
+        exportBtn.setAttribute('aria-pressed', String(entering));
+        fit();
+        if (entering) window.JeffySvgHelpers?.runOn?.(document, { force: true });
+      }
+
+      function renderFullScript() {
+        scriptList.textContent = '';
+        slides.forEach((s, i) => {
+          const item = document.createElement('div');
+          item.className = 'script-item';
+          const h = document.createElement('div');
+          h.className = 't-mono';
+          h.style.marginBottom = '6px';
+          const title = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          h.textContent = `P${i + 1} · ${title}`;
+          const b = document.createElement('div');
+          b.className = 't-body-sm';
+          renderNotesTo(b, s.querySelector('aside.speaker-notes'));
+          item.appendChild(h);
+          item.appendChild(b);
+          scriptList.appendChild(item);
+        });
+      }
+
+      function renderOverview() {
+        overviewGrid.textContent = '';
+        slides.forEach((s, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'overview-card';
+          if (i === idx) btn.setAttribute('aria-current', 'true');
+          const num = document.createElement('div');
+          num.className = 't-mono';
+          num.textContent = `P${String(i + 1).padStart(2, '0')}`;
+          const t = document.createElement('div');
+          t.className = 't-body-sm';
+          t.style.marginTop = '4px';
+          t.textContent = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          btn.appendChild(num);
+          btn.appendChild(t);
+          btn.onclick = () => { setOverlay(null); show(i); };
+          overviewGrid.appendChild(btn);
+        });
+      }
+
+      document.getElementById('prevBtn').onclick = () => show(idx - 1);
+      document.getElementById('nextBtn').onclick = () => show(idx + 1);
+      document.getElementById('stepBtn').onclick = nextStepOrSlide;
+      notesBtn.onclick = () => {
+        const open = notesDrawer.classList.toggle('open');
+        notesBtn.setAttribute('aria-expanded', String(open));
+      };
+      scriptBtn.onclick = () => setOverlay(activeOverlay === 'script' ? null : 'script');
+      document.getElementById('overviewBtn').onclick = () => setOverlay(activeOverlay === 'overview' ? null : 'overview');
+      document.getElementById('closeScript').onclick = () => setOverlay(null);
+      document.getElementById('closeOverview').onclick = () => setOverlay(null);
+      scriptModal.onclick = (e) => { if (e.target === scriptModal) setOverlay(null); };
+      overviewModal.onclick = (e) => { if (e.target === overviewModal) setOverlay(null); };
+      exportBtn.onclick = toggleExportPreview;
+      exitPreviewBtn.onclick = toggleExportPreview;
+
+      // Desktop-only 3s auto-hide for bottom bar
+      const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      let idleTimer = null;
+      function pokeBar() {
+        deckBar.classList.remove('is-idle');
+        if (!isFinePointer) return;
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (!notesDrawer.classList.contains('open') && !activeOverlay) deckBar.classList.add('is-idle');
+        }, 3000);
+      }
+      if (isFinePointer) {
+        window.addEventListener('pointermove', pokeBar, { passive: true });
+        pokeBar();
+      }
+
+      // Touch swipe navigation (excluding drawers/modals/scroll containers)
+      let touchStartX = 0, touchStartY = 0;
+      window.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.notes-drawer,.modal-mask,.deck-bar,[data-no-swipe]')) { touchStartX = 0; return; }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        if (!touchStartX || document.body.classList.contains('export-mode')) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        touchStartX = 0;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          show(dx < 0 ? idx + 1 : idx - 1);
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        const tag = t?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
+        if ((tag === 'BUTTON' || tag === 'A') && (e.key === ' ' || e.key === 'Enter')) return;
+        if (notesDrawer.classList.contains('open') && t?.closest?.('.notes-drawer')) return;
+
+        if (e.key === 'Escape') {
+          if (activeOverlay) { setOverlay(null); return; }
+          if (document.body.classList.contains('export-preview')) { toggleExportPreview(); return; }
+          if (notesDrawer.classList.contains('open')) { notesDrawer.classList.remove('open'); notesBtn.setAttribute('aria-expanded', 'false'); return; }
+          return;
+        }
+        if (activeOverlay) return;
+        if (e.key === 'e' || e.key === 'E') { toggleExportPreview(); return; }
+        if (document.body.classList.contains('export-mode')) return;
+
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); show(0); }
+        else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+        else if ((e.key === 'n' || e.key === 'N') && hasAnyNotes && !manifest.clientClean) {
+          const open = notesDrawer.classList.toggle('open');
+          notesBtn.setAttribute('aria-expanded', String(open));
+        }
+        else if ((e.key === 'r' || e.key === 'R') && hasAnyNotes && !manifest.clientClean) { setOverlay('script'); }
+        else if (e.key === 'g' || e.key === 'G') { setOverlay('overview'); }
+        else if (e.key === 'f' || e.key === 'F') {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      window.addEventListener('beforeprint', () => window.JeffySvgHelpers?.runOn?.(document, { force: true }));
+      window.addEventListener('resize', fit);
+      window.addEventListener('hashchange', () => {
+        const hm = location.hash.match(/^#p(\d+)$/i);
+        if (hm) show(Number(hm[1]) - 1);
+      });
+
+      const initHash = location.hash.match(/^#p(\d+)$/i);
+      fit();
+      show(initHash ? Number(initHash[1]) - 1 : 0);
+    })();
+  </script>
 </body>
 </html>

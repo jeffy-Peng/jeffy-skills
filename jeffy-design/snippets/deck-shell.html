@@ -4,228 +4,324 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>__DECK_TITLE__</title>
-  <style>
-    /* 1. 在此处粘贴选定 designs/<style>/DESIGN.md 的 :root 与 .t-* 排版类 */
-    __DESIGN_TOKENS__
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+  __FONT_LINKS__
+  <style id="jd-tokens">
+__DESIGN_TOKENS__
+  </style>
+  <style id="jd-shell">
+    :root { --stage-w: 1280px; --stage-h: 720px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; background: var(--bg); color: var(--fg); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
-
-    /* 播放视口容器（仅外层 stage-wrapper 响应窗口缩放；.slide 内部严禁任何 transform: scale） */
+    body { overflow: hidden; }
     .deck-viewport {
-      width: 100vw; height: 100vh;
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden; background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+      width: 100vw; height: 100dvh; display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--bg) 92%, var(--fg)); overflow: hidden;
     }
-
     .stage-wrapper {
-      width: 1280px; height: 720px;
-      transform-origin: center center;
-      position: relative; overflow: hidden;
-      background: var(--bg);
-      border: var(--line-thin, 1px) solid var(--border);
+      position: relative; width: var(--stage-w); height: var(--stage-h); flex-shrink: 0;
+      transform-origin: center center; background: var(--bg);
+      outline: 1px solid var(--border); overflow: hidden;
     }
-
     .slide {
-      display: none;
-      width: 1280px; height: 720px;
-      background: var(--bg); color: var(--fg);
-      position: relative; overflow: hidden;
-      padding: var(--slide-pad, 36px 48px 32px);
-      flex-direction: column; gap: 16px;
+      position: absolute; inset: 0; width: var(--stage-w); height: var(--stage-h);
+      background: var(--bg); color: var(--fg); overflow: hidden;
+      display: none; flex-direction: column; padding: var(--slide-pad, 36px 48px 32px);
     }
     .slide.active { display: flex; }
-    .slide .slide-body { flex: 1; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
-    .slide .slide-foot { margin-top: auto; }
-
-    /* 内嵌逐字稿 DOM 契约：默认彻底隐藏，严禁占用画布空间 */
-    .slide aside.speaker-notes { display: none !important; }
-
-    /* 允许的轻交互 1：Step Reveal（渐进揭晓） */
-    [data-step] { transition: opacity var(--dur-base, 260ms) var(--ease-out, ease-out), transform var(--dur-base, 260ms) var(--ease-out, ease-out); }
-    [data-step]:not(.is-revealed) { opacity: 0; transform: translateY(8px); pointer-events: none; }
-
-    /* 允许的轻交互 2：Hover Tooltip（静态态已直接可见核心结论，Tooltip 仅作补充探查） */
-    .has-tip { position: relative; }
+    .slide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 16px; flex-shrink: 0; }
+    .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+    .slide-foot {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 12px;
+      padding-top: 8px; border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+    .slide [data-step] { opacity: 0; transform: translateY(8px); transition: opacity var(--dur-base, 240ms) var(--ease-out, ease), transform var(--dur-base, 240ms) var(--ease-out, ease); pointer-events: none; }
+    .slide [data-step].is-revealed { opacity: 1; transform: none; pointer-events: auto; }
+    .has-tip { position: relative; cursor: help; }
     .has-tip .tooltip {
       position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
-      background: var(--fg); color: var(--bg); padding: 6px 10px;
-      border-radius: var(--radius-sm, 6px); font: 400 12px/1.4 var(--font-body);
-      white-space: nowrap; opacity: 0; pointer-events: none; z-index: 40;
-      transition: opacity var(--dur-fast, 160ms) var(--ease-out, ease-out);
+      background: var(--fg); color: var(--bg); padding: 8px 12px; border-radius: var(--radius-sm, 4px);
+      font-size: 12px; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 40;
+      transition: opacity var(--dur-fast, 160ms) var(--ease-out, ease);
     }
     .has-tip:hover .tooltip, .has-tip:focus-visible .tooltip { opacity: 1; }
+    aside.speaker-notes { display: none; }
 
-    /* 底部导航栏、单页讲稿抽屉、全篇讲稿通读弹窗（均标 data-print-hide） */
+    /* Navigation bar — desktop auto-hides after 3s idle, touch stays toggleable */
     .deck-bar {
-      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
-      display: flex; align-items: center; gap: 8px;
-      background: var(--surface); border: var(--line-thin, 1px) solid var(--border);
-      padding: 6px 14px; border-radius: var(--radius-pill, 9999px);
-      z-index: 90;
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90;
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px; max-width: calc(100vw - 24px);
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-pill, 9999px);
+      transition: opacity 220ms ease;
     }
+    .deck-bar.is-idle { opacity: 0; pointer-events: none; }
+    .deck-bar:hover, .deck-bar:focus-within { opacity: 1 !important; pointer-events: auto !important; }
     .deck-bar button {
-      appearance: none; border: none; background: transparent; color: var(--fg);
-      font: 600 12px/1 var(--font-body); padding: 6px 10px;
-      border-radius: var(--radius-pill, 9999px); cursor: pointer;
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body);
+      cursor: pointer; white-space: nowrap;
     }
-    .deck-bar button:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
-    .deck-bar .counter { font: 500 12px/1 var(--font-mono); color: var(--muted-fg); min-width: 52px; text-align: center; }
+    .deck-bar button:hover { background: var(--bg-hover, color-mix(in srgb, var(--fg) 8%, transparent)); }
+    .deck-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .deck-bar .counter { font: 600 12px/1.3 var(--font-mono); min-width: 56px; text-align: center; }
 
+    /* Notes drawer */
     .notes-drawer {
-      position: fixed; right: 20px; bottom: 68px; width: 400px; max-height: 46vh;
-      overflow-y: auto; background: var(--surface); color: var(--surface-fg);
-      border: var(--line-thin, 1px) solid var(--border); border-radius: var(--radius-md, 16px);
-      padding: 16px 20px; display: none; z-index: 95;
+      position: fixed; right: 20px; bottom: 72px; width: 400px; max-width: calc(100vw - 40px); max-height: 50vh;
+      overflow-y: auto; z-index: 95; background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 16px 20px; display: none;
     }
     .notes-drawer.open { display: block; }
-    .notes-drawer h4 { font: 600 11px/1.3 var(--font-mono); color: var(--muted-fg); margin-bottom: 8px; }
-    .notes-drawer .notes-body { font: 400 14px/1.6 var(--font-body); display: flex; flex-direction: column; gap: 8px; }
+    .notes-drawer p { margin-bottom: 8px; }
 
-    .script-modal {
-      position: fixed; inset: 0; z-index: 100; display: none;
-      background: color-mix(in srgb, var(--fg) 38%, transparent);
-      align-items: center; justify-content: center; padding: 32px;
+    /* Full-script & overview modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center;
+      background: var(--backdrop); padding: 32px;
     }
-    .script-modal.open { display: flex; }
-    .script-sheet {
-      width: min(820px, 100%); max-height: 84vh; overflow-y: auto;
-      background: var(--surface); color: var(--surface-fg);
-      border: var(--line-thin, 1px) solid var(--border); border-radius: var(--radius-md, 16px);
-      padding: 24px 32px; display: flex; flex-direction: column; gap: 20px;
+    .modal-mask.open { display: flex; }
+    .modal-sheet {
+      width: min(860px, 92vw); max-height: 84vh; overflow-y: auto;
+      background: var(--surface); color: var(--surface-fg, var(--fg));
+      border: 1px solid var(--border); border-radius: var(--radius-md, 8px); padding: 28px 32px;
     }
-    .script-head { display: flex; justify-content: space-between; align-items: center; border-bottom: var(--line-thin, 1px) solid var(--border); padding-bottom: 12px; }
-    .script-item { border-bottom: var(--line-thin, 1px) solid var(--border); padding-bottom: 16px; }
-    .script-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .script-item h5 { font: 600 14px/1.4 var(--font-display); margin-bottom: 6px; }
-    .script-item p { font: 400 14px/1.6 var(--font-body); color: var(--muted-fg); margin-top: 4px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-close {
+      background: transparent; color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 4px 12px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
+    }
+    .script-item { padding: 12px 0; border-top: 1px solid var(--border); }
+    .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .overview-card {
+      text-align: left; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: var(--radius-sm, 4px); padding: 12px; cursor: pointer; font-family: var(--font-body);
+    }
+    .overview-card[aria-current="true"] { border-color: var(--accent); outline: 1px solid var(--accent); }
 
-    /* 统一导出终态契约（body.export-mode 与 @media print 共用：100% 信息零丢失展开） */
-    body.export-mode [data-print-hide],
-    body.export-mode aside.speaker-notes,
-    body.export-mode .tooltip { display: none !important; }
-    body.export-mode,
-    body.export-mode .deck-viewport {
-      height: auto !important; width: auto !important;
-      overflow: visible !important; display: block !important; background: var(--bg) !important;
+    /* Exit preview button (visible ONLY in interactive export-preview, NEVER in export.mjs export-mode) */
+    .exit-preview-btn {
+      display: none; position: fixed; right: 20px; top: 16px; z-index: 110;
+      background: var(--surface); color: var(--surface-fg, var(--fg)); border: 1px solid var(--border);
+      border-radius: var(--radius-pill, 9999px); padding: 8px 16px; font: 600 12px/1.3 var(--font-body); cursor: pointer;
     }
-    body.export-mode .stage-wrapper {
-      width: 1280px !important; height: auto !important;
-      transform: none !important; border: none !important; overflow: visible !important;
-    }
-    body.export-mode .slide {
-      display: flex !important;
+    body.export-preview .exit-preview-btn { display: inline-flex; }
+
+    /* Export & Print final state */
+    body.export-mode { overflow: auto; }
+    body.export-mode [data-print-hide] { display: none !important; }
+    body.export-mode .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+    body.export-mode .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; background: transparent; overflow: visible; margin: 0 auto; }
+    body.export-mode .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
+    body.export-mode .slide:last-child { page-break-after: auto; break-after: auto; }
+    body.export-mode .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
+    body.export-preview .slide { margin: 16px auto; outline: 1px solid var(--border); }
+
+    /* Notes handout print layout (--with-notes) */
+    body.export-with-notes aside.speaker-notes {
+      display: block !important; width: var(--stage-w); background: var(--bg); color: var(--fg);
+      border-top: 2px solid var(--border); padding: 24px 48px; font: 400 14px/1.6 var(--font-body);
       page-break-after: always; break-after: page;
     }
-    body.export-mode .slide:last-child { page-break-after: auto; break-after: auto; }
-    body.export-mode [data-step] {
-      opacity: 1 !important; transform: none !important; pointer-events: auto !important;
-    }
-    body.export-mode * { animation: none !important; transition: none !important; }
-
     @media print {
-      [data-print-hide], aside.speaker-notes, .tooltip { display: none !important; }
-      html, body, .deck-viewport { height: auto !important; width: auto !important; overflow: visible !important; display: block !important; background: var(--bg) !important; }
-      .stage-wrapper { width: 1280px !important; height: auto !important; transform: none !important; border: none !important; overflow: visible !important; }
-      .slide { display: flex !important; page-break-after: always; break-after: page; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { height: auto; overflow: visible; }
+      [data-print-hide], .exit-preview-btn { display: none !important; }
+      .deck-viewport { width: auto; height: auto; display: block; background: transparent; }
+      .stage-wrapper { width: max-content !important; height: auto !important; transform: none !important; outline: none !important; }
+      .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; break-inside: avoid; }
       .slide:last-child { page-break-after: auto; break-after: auto; }
-      [data-step] { opacity: 1 !important; transform: none !important; }
-      * { animation: none !important; transition: none !important; }
+      .slide [data-step] { opacity: 1 !important; transform: none !important; transition: none !important; pointer-events: auto !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
   </style>
+  <style id="jd-page-size">@page { size: 1280px 720px; margin: 0; }</style>
+  <!-- @jeffy:custom-css:start -->
+  <style id="jd-extra">
+__EXTRA_CSS__
+  </style>
+  <!-- @jeffy:custom-css:end -->
 </head>
 <body>
-  <main class="deck-viewport">
-    <div class="stage-wrapper" id="stage">
-      <!-- 每页独立 <section class="slide" data-canvas data-size="1280x720">，逐字稿放内部 <aside class="speaker-notes"> -->
-      __SLIDES__
-    </div>
-  </main>
+  <div class="deck-viewport">
+    <main class="stage-wrapper" id="stage" data-jeffy-viewport-scale="1">
+__SLIDES__
+    </main>
+  </div>
 
-  <aside class="notes-drawer" id="notesDrawer" data-print-hide>
-    <h4>SPEAKER NOTES · 当前页逐字稿</h4>
-    <div class="notes-body" id="notesBody"></div>
+  <button type="button" class="exit-preview-btn" id="exitPreviewBtn">退出终态 (E)</button>
+
+  <aside class="notes-drawer" id="notesDrawer" data-print-hide aria-label="Speaker notes">
+    <div class="t-mono" id="notesTitle" style="margin-bottom:8px;">演讲备注 · SPEAKER NOTES</div>
+    <div id="notesBody" class="t-body-sm"></div>
   </aside>
 
-  <div class="script-modal" id="scriptModal" data-print-hide role="dialog" aria-label="全篇讲稿通读">
-    <div class="script-sheet">
-      <div class="script-head">
-        <span class="t-h2">全篇逐字稿通读</span>
-        <button type="button" id="closeScript" style="border:none;background:transparent;cursor:pointer;font-size:14px;color:var(--muted-fg);">关闭 (Esc)</button>
+  <div class="modal-mask" id="scriptModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="scriptHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="scriptHeading">全篇通读讲稿</div>
+        <button type="button" class="modal-close" id="closeScript">关闭 (Esc)</button>
       </div>
       <div id="scriptList"></div>
     </div>
   </div>
 
-  <nav class="deck-bar" data-print-hide aria-label="演示导航">
-    <button id="prevBtn" type="button">← 上一页</button>
-    <span class="counter" id="counter">1 / 1</span>
-    <button id="nextBtn" type="button">下一页 →</button>
-    <button id="stepBtn" type="button">分步 (↓)</button>
-    <button id="notesBtn" type="button">讲稿 (N)</button>
-    <button id="scriptBtn" type="button">通读 (R)</button>
-    <button id="exportBtn" type="button">终态 (E)</button>
+  <div class="modal-mask" id="overviewModal" data-print-hide role="dialog" aria-modal="true" aria-labelledby="overviewHeading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="t-h2" id="overviewHeading">页面总览 (G)</div>
+        <button type="button" class="modal-close" id="closeOverview">关闭 (Esc)</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <nav class="deck-bar" id="deckBar" data-print-hide aria-label="Slide navigation">
+    <button type="button" id="prevBtn">← 上一页</button>
+    <span class="counter" id="counter" aria-live="polite">1 / 1</span>
+    <button type="button" id="nextBtn">下一页 →</button>
+    <button type="button" id="stepBtn">分步 (↓)</button>
+    <button type="button" id="notesBtn" aria-expanded="false" aria-controls="notesDrawer">讲稿 (N)</button>
+    <button type="button" id="scriptBtn">通读 (R)</button>
+    <button type="button" id="overviewBtn">总览 (G)</button>
+    <button type="button" id="exportBtn" aria-pressed="false">终态 (E)</button>
   </nav>
 
-  <!-- 极简小档案：供 B 路局部改稿、C 路跨媒介复用、D 路沉淀与全篇语义锁直接读取 -->
   <script type="application/json" id="jeffy-manifest">
-  {
-    "mode": "ppt",
-    "consumptionMode": "hybrid",
-    "design": "__DESIGN_NAME__",
-    "canvas": "1280x720",
-    "coreQuestion": "",
-    "ask": "",
-    "audience": "",
-    "terminology": { "mustUse": [], "avoid": [] },
-    "constraints": "",
-    "semanticLock": {
-      "baseline": "muted-fg",
-      "highlight": "accent",
-      "risk": "danger",
-      "positive": "ok",
-      "paginationFormat": "P{n} / {total}",
-      "precision": "1 decimal"
-    },
-    "facts": [],
-    "decisions": [],
-    "pages": [],
-    "new_pattern_candidates": []
-  }
+__MANIFEST_JSON__
   </script>
-
+  <!-- __SVG_HELPERS__ -->
   <script>
-    (() => {
+    (function () {
       const stage = document.getElementById('stage');
-      const slides = [...document.querySelectorAll('.slide[data-canvas]')];
+      const slides = Array.from(document.querySelectorAll('.slide'));
       const counter = document.getElementById('counter');
-      const drawer = document.getElementById('notesDrawer');
+      const deckBar = document.getElementById('deckBar');
+      const notesDrawer = document.getElementById('notesDrawer');
       const notesBody = document.getElementById('notesBody');
       const scriptModal = document.getElementById('scriptModal');
       const scriptList = document.getElementById('scriptList');
-      let idx = 0;
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const notesBtn = document.getElementById('notesBtn');
+      const scriptBtn = document.getElementById('scriptBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const exitPreviewBtn = document.getElementById('exitPreviewBtn');
 
-      function fit() {
-        if (document.body.classList.contains('export-mode')) { stage.style.transform = 'none'; return; }
-        const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-        stage.style.transform = `scale(${s})`;
+      let manifest = {};
+      try { manifest = JSON.parse(document.getElementById('jeffy-manifest')?.textContent || '{}'); } catch {}
+
+      // Bilingual UI strings via manifest.lang
+      const isEn = /^en/i.test(String(manifest.lang || ''));
+      if (isEn) {
+        document.documentElement.lang = 'en';
+        document.getElementById('prevBtn').textContent = '← Prev';
+        document.getElementById('nextBtn').textContent = 'Next →';
+        document.getElementById('stepBtn').textContent = 'Step (↓)';
+        notesBtn.textContent = 'Notes (N)';
+        scriptBtn.textContent = 'Script (R)';
+        document.getElementById('overviewBtn').textContent = 'Grid (G)';
+        exportBtn.textContent = 'Final (E)';
+        exitPreviewBtn.textContent = 'Exit Final (E)';
+        document.getElementById('scriptHeading').textContent = 'Full Speaker Script';
+        document.getElementById('overviewHeading').textContent = 'Slide Overview (G)';
       }
 
-      function revealNextStep() {
-        const hidden = [...(slides[idx]?.querySelectorAll('[data-step]:not(.is-revealed)') || [])];
-        if (hidden.length) { hidden[0].classList.add('is-revealed'); return true; }
-        return false;
+      // Dynamic canvas size from first slide's data-size
+      let stageW = 1280, stageH = 720;
+      const rawSize = slides[0]?.getAttribute('data-size') || '';
+      const sm = rawSize.match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+      if (sm) {
+        stageW = Number(sm[1]) || 1280;
+        stageH = Number(sm[2]) || 720;
+      }
+      document.documentElement.style.setProperty('--stage-w', stageW + 'px');
+      document.documentElement.style.setProperty('--stage-h', stageH + 'px');
+      const pageStyle = document.getElementById('jd-page-size');
+      if (pageStyle) pageStyle.textContent = `@page { size: ${stageW}px ${stageH}px; margin: 0; }`;
+
+      // Auto-replace {{page}} / {{total}} placeholders for direct single-file decks
+      slides.forEach((s, i) => {
+        s.querySelectorAll('[data-jeffy-page]').forEach(el => { el.textContent = String(i + 1); });
+        s.querySelectorAll('[data-jeffy-total]').forEach(el => { el.textContent = String(slides.length); });
+      });
+
+      // Safe textContent speaker notes rendering (zero innerHTML XSS)
+      function renderNotesTo(container, noteEl) {
+        container.textContent = '';
+        const text = (noteEl?.textContent || '').trim();
+        if (!text) {
+          const p = document.createElement('p');
+          p.textContent = isEn ? '(No speaker notes for this slide)' : '（本页无逐字稿）';
+          container.appendChild(p);
+          return;
+        }
+        text.split(/\n{2,}/).forEach(para => {
+          const p = document.createElement('p');
+          p.textContent = para.trim();
+          container.appendChild(p);
+        });
+      }
+
+      const hasAnyNotes = slides.some(s => (s.querySelector('aside.speaker-notes')?.textContent || '').trim().length > 0);
+      if (!hasAnyNotes || manifest.clientClean) {
+        notesBtn.style.display = 'none';
+        scriptBtn.style.display = 'none';
+      }
+
+      let idx = 0;
+      let activeOverlay = null; // 'script' | 'overview' | null
+      let lastFitWasZero = false;
+
+      function setOverlay(name) {
+        activeOverlay = name;
+        scriptModal.classList.toggle('open', name === 'script');
+        overviewModal.classList.toggle('open', name === 'overview');
+        if (name === 'script') renderFullScript();
+        if (name === 'overview') renderOverview();
+      }
+
+      function fit() {
+        if (document.body.classList.contains('export-mode')) {
+          stage.style.transform = 'none';
+          return;
+        }
+        const vw = window.innerWidth, vh = window.innerHeight;
+        if (vw === 0 || vh === 0) { lastFitWasZero = true; return; }
+        const s = Math.min(vw / stageW, vh / stageH, 1);
+        stage.style.transform = `scale(${s})`;
+        if (lastFitWasZero) {
+          lastFitWasZero = false;
+          if (slides[idx]) window.JeffySvgHelpers?.runOn?.(slides[idx]);
+        }
       }
 
       function show(n) {
+        if (slides.length === 0) { counter.textContent = '0 / 0'; return; }
         idx = Math.max(0, Math.min(slides.length - 1, n));
-        slides.forEach((el, i) => el.classList.toggle('active', i === idx));
+        slides.forEach((s, i) => s.classList.toggle('active', i === idx));
         counter.textContent = `${idx + 1} / ${slides.length}`;
-        const noteEl = slides[idx]?.querySelector('aside.speaker-notes');
-        notesBody.innerHTML = noteEl?.textContent?.trim() ? noteEl.innerHTML : '<p>（本页暂无逐字稿）</p>';
-        if (window.JeffySvgHelpers?.runOn && slides[idx]) {
-          requestAnimationFrame(() => window.JeffySvgHelpers.runOn(slides[idx]));
-        }
+        renderNotesTo(notesBody, slides[idx].querySelector('aside.speaker-notes'));
+        try { history.replaceState(null, '', '#p' + (idx + 1)); } catch {}
+        requestAnimationFrame(() => window.JeffySvgHelpers?.runOn?.(slides[idx]));
+      }
+
+      function nextStepOrSlide() {
+        if (!slides[idx]) return;
+        const hidden = Array.from(slides[idx].querySelectorAll('[data-step]:not(.is-revealed)'));
+        if (hidden.length) { hidden[0].classList.add('is-revealed'); return; }
+        show(idx + 1);
+      }
+
+      function toggleExportPreview() {
+        const entering = !document.body.classList.contains('export-mode');
+        setOverlay(null);
+        document.body.classList.toggle('export-mode', entering);
+        document.body.classList.toggle('export-preview', entering);
+        exportBtn.setAttribute('aria-pressed', String(entering));
+        fit();
+        if (entering) window.JeffySvgHelpers?.runOn?.(document, { force: true });
       }
 
       function renderFullScript() {
@@ -233,47 +329,134 @@
         slides.forEach((s, i) => {
           const item = document.createElement('div');
           item.className = 'script-item';
-          const h5 = document.createElement('h5');
-          const title = s.querySelector('h1, h2')?.textContent?.trim() || `第 ${i + 1} 页`;
-          h5.textContent = `P${i + 1} · ${title}`;
-          item.appendChild(h5);
-          const noteEl = s.querySelector('aside.speaker-notes');
-          const body = document.createElement('div');
-          body.innerHTML = noteEl?.textContent?.trim() ? noteEl.innerHTML : '<p>（暂无逐字稿）</p>';
-          item.appendChild(body);
+          const h = document.createElement('div');
+          h.className = 't-mono';
+          h.style.marginBottom = '6px';
+          const title = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          h.textContent = `P${i + 1} · ${title}`;
+          const b = document.createElement('div');
+          b.className = 't-body-sm';
+          renderNotesTo(b, s.querySelector('aside.speaker-notes'));
+          item.appendChild(h);
+          item.appendChild(b);
           scriptList.appendChild(item);
         });
       }
 
+      function renderOverview() {
+        overviewGrid.textContent = '';
+        slides.forEach((s, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'overview-card';
+          if (i === idx) btn.setAttribute('aria-current', 'true');
+          const num = document.createElement('div');
+          num.className = 't-mono';
+          num.textContent = `P${String(i + 1).padStart(2, '0')}`;
+          const t = document.createElement('div');
+          t.className = 't-body-sm';
+          t.style.marginTop = '4px';
+          t.textContent = s.querySelector('h1,h2,.t-hero,.t-display,.t-h1')?.textContent?.trim() || `Slide ${i + 1}`;
+          btn.appendChild(num);
+          btn.appendChild(t);
+          btn.onclick = () => { setOverlay(null); show(i); };
+          overviewGrid.appendChild(btn);
+        });
+      }
+
       document.getElementById('prevBtn').onclick = () => show(idx - 1);
-      document.getElementById('nextBtn').onclick = () => { if (!revealNextStep()) show(idx + 1); };
-      document.getElementById('stepBtn').onclick = () => revealNextStep();
-      document.getElementById('notesBtn').onclick = () => drawer.classList.toggle('open');
-      document.getElementById('scriptBtn').onclick = () => { renderFullScript(); scriptModal.classList.add('open'); };
-      document.getElementById('closeScript').onclick = () => scriptModal.classList.remove('open');
-      document.getElementById('exportBtn').onclick = () => { document.body.classList.toggle('export-mode'); fit(); };
+      document.getElementById('nextBtn').onclick = () => show(idx + 1);
+      document.getElementById('stepBtn').onclick = nextStepOrSlide;
+      notesBtn.onclick = () => {
+        const open = notesDrawer.classList.toggle('open');
+        notesBtn.setAttribute('aria-expanded', String(open));
+      };
+      scriptBtn.onclick = () => setOverlay(activeOverlay === 'script' ? null : 'script');
+      document.getElementById('overviewBtn').onclick = () => setOverlay(activeOverlay === 'overview' ? null : 'overview');
+      document.getElementById('closeScript').onclick = () => setOverlay(null);
+      document.getElementById('closeOverview').onclick = () => setOverlay(null);
+      scriptModal.onclick = (e) => { if (e.target === scriptModal) setOverlay(null); };
+      overviewModal.onclick = (e) => { if (e.target === overviewModal) setOverlay(null); };
+      exportBtn.onclick = toggleExportPreview;
+      exitPreviewBtn.onclick = toggleExportPreview;
 
-      window.addEventListener('keydown', e => {
-        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-        const tag = document.activeElement?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
-        const k = e.key.toLowerCase();
+      // Desktop-only 3s auto-hide for bottom bar
+      const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      let idleTimer = null;
+      function pokeBar() {
+        deckBar.classList.remove('is-idle');
+        if (!isFinePointer) return;
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (!notesDrawer.classList.contains('open') && !activeOverlay) deckBar.classList.add('is-idle');
+        }, 3000);
+      }
+      if (isFinePointer) {
+        window.addEventListener('pointermove', pokeBar, { passive: true });
+        pokeBar();
+      }
 
-        if (scriptModal.classList.contains('open')) {
-          if (e.key === 'Escape' || k === 'r') { e.preventDefault(); scriptModal.classList.remove('open'); }
+      // Touch swipe navigation (excluding drawers/modals/scroll containers)
+      let touchStartX = 0, touchStartY = 0;
+      window.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.notes-drawer,.modal-mask,.deck-bar,[data-no-swipe]')) { touchStartX = 0; return; }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        if (!touchStartX || document.body.classList.contains('export-mode')) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        touchStartX = 0;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          show(dx < 0 ? idx + 1 : idx - 1);
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        const tag = t?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
+        if ((tag === 'BUTTON' || tag === 'A') && (e.key === ' ' || e.key === 'Enter')) return;
+        if (notesDrawer.classList.contains('open') && t?.closest?.('.notes-drawer')) return;
+
+        if (e.key === 'Escape') {
+          if (activeOverlay) { setOverlay(null); return; }
+          if (document.body.classList.contains('export-preview')) { toggleExportPreview(); return; }
+          if (notesDrawer.classList.contains('open')) { notesDrawer.classList.remove('open'); notesBtn.setAttribute('aria-expanded', 'false'); return; }
           return;
         }
-        if (e.key === 'Escape') { drawer.classList.remove('open'); return; }
-        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); if (!revealNextStep()) show(idx + 1); }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); revealNextStep(); }
-        else if (e.key === 'ArrowLeft') { e.preventDefault(); show(idx - 1); }
-        else if (k === 'n') { e.preventDefault(); drawer.classList.toggle('open'); }
-        else if (k === 'r') { e.preventDefault(); renderFullScript(); scriptModal.classList.add('open'); }
-        else if (k === 'e') { e.preventDefault(); document.body.classList.toggle('export-mode'); fit(); }
+        if (activeOverlay) return;
+        if (e.key === 'e' || e.key === 'E') { toggleExportPreview(); return; }
+        if (document.body.classList.contains('export-mode')) return;
+
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); nextStepOrSlide(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); show(0); }
+        else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+        else if ((e.key === 'n' || e.key === 'N') && hasAnyNotes && !manifest.clientClean) {
+          const open = notesDrawer.classList.toggle('open');
+          notesBtn.setAttribute('aria-expanded', String(open));
+        }
+        else if ((e.key === 'r' || e.key === 'R') && hasAnyNotes && !manifest.clientClean) { setOverlay('script'); }
+        else if (e.key === 'g' || e.key === 'G') { setOverlay('overview'); }
+        else if (e.key === 'f' || e.key === 'F') {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        }
       });
+
+      window.addEventListener('beforeprint', () => window.JeffySvgHelpers?.runOn?.(document, { force: true }));
       window.addEventListener('resize', fit);
+      window.addEventListener('hashchange', () => {
+        const hm = location.hash.match(/^#p(\d+)$/i);
+        if (hm) show(Number(hm[1]) - 1);
+      });
+
+      const initHash = location.hash.match(/^#p(\d+)$/i);
       fit();
-      show(0);
+      show(initHash ? Number(initHash[1]) - 1 : 0);
     })();
   </script>
 </body>
